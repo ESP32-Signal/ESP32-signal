@@ -1,0 +1,75 @@
+#pragma once
+#include "types.h"
+
+namespace rail {
+constexpr uint16_t schema = 1;
+constexpr unsigned maxPeers = 32, maxRoutes = 16, maxPoints = 3;
+
+enum class Level : uint8_t { UNSET, LOW_ACTIVE, HIGH_ACTIVE };
+enum class Startup : uint8_t { UNSET, INACTIVE, ISOLATED };
+struct Pin {
+  int8_t gpio = -1;
+  Level active = Level::UNSET;
+  Startup startup = Startup::UNSET;
+};
+struct HardwareProfile {
+  Id id = 0;
+  Mode mode = Mode::DEVICE;
+  Pin relay[8], axle[2], rx, tx, enable, data, clock, select;
+  struct Contacts { Pin straight, diverging, free; } contacts[maxPoints];
+  uint8_t rotation = 0, brightness = 0; // quarter turns
+  bool mirror = false;
+};
+struct Section {
+  Id id = 0;
+  SectionType type = SectionType::LINE_BLOCK;
+  Address neighbor = 0, owner = 0;
+};
+struct Route {
+  Id id = 0;
+  RouteType type = RouteType::ENTRY;
+  uint8_t track = 0;
+  Aspect aspect = Aspect::HALT;
+  PointPosition required[maxPoints] = {};
+  uint8_t pointMask = 0;
+  uint16_t conflicts = 0; // table index bits
+  Id lineBlock = 0, shuntingSection = 0;
+};
+struct Config {
+  uint16_t version = schema;
+  Address address = 0;
+  ModuleType role = ModuleType::BLOCK_POST;
+  Id line = 0, station = 0, stationEnd = 0, counter = 0;
+  Address ends[2] = {};
+  Section adjacent[2];
+  Id pointSections[maxPoints] = {};
+  uint8_t pointCount = 0, routeCount = 0;
+  Route routes[maxRoutes];
+  uint32_t baud = 19200;
+  uint8_t peerCount = 0;
+  Address peers[maxPeers] = {};
+  Millis debounce = 0, passage = 0, freshness = 0, travel = 0;
+  HardwareProfile hardware;
+};
+
+enum class Error : uint8_t {
+  OK = 0, VERSION = 1, IDENTITY = 2, BUS = 3, TIMING = 4,
+  TOPOLOGY = 5, PROFILE = 6, ROUTE = 7, STORAGE = 8, LOCKED = 9
+};
+Error validate(const Config& config, Mode runtime);
+
+struct ConfigStore {
+  virtual bool load(Config& out) = 0;
+  virtual bool save(const Config& config) = 0;
+  virtual ~ConfigStore() = default;
+};
+
+class StartupCheck {
+  Config config_;
+ public:
+  Error start(ConfigStore& store, Mode mode) {
+    config_ = Config{};
+    return store.load(config_) ? validate(config_, mode) : Error::STORAGE;
+  }
+};
+}
