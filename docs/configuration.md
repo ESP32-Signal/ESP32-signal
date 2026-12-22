@@ -1,4 +1,8 @@
-# Konfiguration v4
+# Konfiguration v5
+
+Version 5 ändert das X8-Profil. Ältere Datensätze werden abgewiesen.
+Das Profil mit stationX8() neu erstellen und die Verdrahtung anhand von
+[GPIO.md](../GPIO.md) prüfen. Die Bustopologie bleibt unverändert.
 
 Ein Config-Datensatz beschreibt ein Modul einer Strecke. Die Testfunktion
 fixture in test/foundation.cpp zeigt die drei Anlagenrollen. Ihre Zahlen dienen nur

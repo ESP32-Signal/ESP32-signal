@@ -36,10 +36,10 @@ am simulierten Takt mit. Es prüft auch die ungenutzten Tasten- und OLED-Pins.
 ## Ausstehender Prüfstandtest
 
 1. Antriebe unabhängig trennen, Verdrahtung gegen GPIO.md prüfen. Am X8
-   nur eine Matrix anschließen. Bootpegel und Relaisruhezustände messen.
+   beide Matrizen kaskadieren. Bootpegel und Relaisruhezustände messen.
 2. Passendes Ziel bench_x2 oder bench_x8 bauen. Nach separatem Flashen
-   serielle Ausgabe bei 115200 Baud prüfen. Beide Signalrelais müssen
-   abgefallen bleiben. Am X8 muss die Matrix dunkel bleiben.
+   serielle Ausgabe bei 115200 Baud prüfen. Alle Signalrelais müssen
+   abgefallen bleiben. Am X8 müssen beide Matrizen dunkel bleiben.
 3. Kontakte A, beide, B, frei und die umgekehrte Reihenfolge durchlaufen.
    Pro Passage muss seq einmal steigen. A zuerst zählt Richtung B.
    Testwerte 5 ms Entprellung und 2000 ms Passage sind unbestätigt.

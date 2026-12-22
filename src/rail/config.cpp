@@ -12,10 +12,10 @@ bool member(const Config& c, Address id) {
 bool validProfile(const Config& c, Mode mode) {
   const auto& h = c.hardware;
   if (!h.id || h.mode != mode || mode > Mode::DEVICE ||
-      h.rotation > 3 || h.brightness > 15) return false;
+      h.entryRotation > 3 || h.entryBrightness > 15 || h.rotation > 3 || h.brightness > 15) return false;
   if (mode == Mode::SIMULATION) return true;
 
-  // Direct GPIO profiles only. Board-specific approval is still required.
+  // Board-specific approval is still required.
   bool used[40] = {};
   auto pin = [&](const Pin& p, Startup startup) {
     if (!usablePin(p,startup) || used[p.gpio]) return false;
@@ -34,14 +34,27 @@ bool validProfile(const Config& c, Mode mode) {
       !pin(h.axle[1], Startup::UNSET)) return false;
   if ((h.id == relayX2 && c.role != ModuleType::BLOCK_POST) ||
       (h.id == relayX8 && c.role != ModuleType::STATION)) return false;
+  if (h.dualSignal != (c.role == ModuleType::STATION)) return false;
   unsigned channels = c.role == ModuleType::STATION ? 8 : (h.id == relayX2 ? 2 : 4);
   for (unsigned i = 0; i < channels; ++i) {
-    bool drive = i >= 2 && i < 2u + c.pointCount;
-    if (c.role == ModuleType::STATION && i >= 2 && i <= 4 &&
-        h.relay[i].startup == Startup::ISOLATED) drive = true;
+    bool drive = c.role == ModuleType::STATION && i >= 4 && i <= 6;
     if (!pin(h.relay[i], drive ? Startup::ISOLATED : Startup::INACTIVE)) return false;
   }
+  if (c.role == ModuleType::STATION &&
+      (!pin(h.entryAxle[0], Startup::UNSET) || !pin(h.entryAxle[1], Startup::UNSET))) return false;
+  if (h.mcpAddress && (h.mcpAddress < 0x20 || h.mcpAddress > 0x27 ||
+      !pin(h.sda, Startup::INACTIVE) || !pin(h.scl, Startup::INACTIVE))) return false;
+  bool ports[16] = {};
   for (unsigned i = 0; i < c.pointCount; ++i) {
+    if (h.mcpAddress) {
+      const auto& group = h.mcp[i];
+      const uint8_t channels[] = {group.straight, group.diverging, group.free};
+      for (auto channel : channels) {
+        if (channel >= 16 || ports[channel]) return false;
+        ports[channel] = true;
+      }
+      continue;
+    }
     const auto& a = h.contacts[i];
     if (!pin(a.straight, Startup::UNSET) || !pin(a.diverging, Startup::UNSET) ||
         !pin(a.free, Startup::UNSET)) return false;

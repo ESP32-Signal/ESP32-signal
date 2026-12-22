@@ -151,7 +151,7 @@ void pointTests() {
   assert(!point.request(P::DIVERGING,1,locked));
   assert(!point.request(P::DIVERGING,1,{false,true,false}));
   assert(!point.request(P::DIVERGING,1,{false,false,true}));
-  assert(point.request(P::DIVERGING,1,clear) && sim.relay[4]);
+  assert(point.request(P::DIVERGING,1,clear) && sim.relay[6]);
   s.value = off;
   point.poll(2,clear);
   assert(point.position() == P::MOVING && !point.request(P::STRAIGHT,3,clear));
@@ -162,7 +162,7 @@ void pointTests() {
   assert(point.position() == P::DIVERGING);
   d.value = off;
   point.poll(7,locked);
-  assert(point.fault() == PointFault::LOST_POSITION && sim.relay[4]);
+  assert(point.fault() == PointFault::LOST_POSITION && sim.relay[6]);
   PointController timeout(1,sim,s,d,detector,100), bad(2,sim,s,d,detector,100);
   s.value = f.value = on;
   assert(timeout.request(P::DIVERGING,UINT32_MAX-30,clear));
@@ -176,8 +176,8 @@ void pointTests() {
 struct Pins final : Gpio {
   bool configured[40] = {}, level[40] = {};
   unsigned words = 0;
-  uint16_t shift = 0;
-  uint8_t registers[16] = {};
+  uint32_t shift = 0;
+  uint8_t registers[16] = {}, far[16] = {};
   void input(int pin, bool pullup) override { configured[pin] = true; level[pin] = pullup; }
   bool read(int pin) const override { return level[pin]; }
   void output(int pin, bool high) override { configured[pin] = true; level[pin] = high; }
@@ -186,8 +186,8 @@ struct Pins final : Gpio {
     level[pin] = high;
     if (pin == 15 && high) shift = (shift << 1) | level[2];
     if (pin == 16 && high) {
-      assert((shift >> 8) < 16);
-      registers[shift >> 8] = shift & 255;
+      if (shift >> 24) far[shift >> 24] = shift >> 16;
+      registers[(shift >> 8) & 255] = shift & 255;
       ++words;
     }
   }
@@ -200,15 +200,24 @@ void deviceTests() {
   for (int i = 0; i < 8; ++i) assert(h.relay[i].gpio == relays[i]);
   RelayBank bank(io,h);
   assert(bank.beginSignals() && !io.level[32] && !io.level[33]);
-  assert(!bank.setRelay(3,true) && !bank.beginDrive(1,true,false));
-  assert(!io.configured[25] && !io.configured[26] && !io.configured[27]);
-  assert(bank.beginDrive(1,true,true) && io.level[25]);
+  assert(!bank.setRelay(5,true) && !bank.beginDrive(1,true,false));
+  assert(!io.level[25] && !io.level[26] && !io.configured[27]);
+  assert(bank.beginDrive(1,true,true) && io.level[27]);
   ContactInput a(io,h.axle[0]);
   assert(!a.begin(true) && a.begin(false) && a.read() == on);
   io.level[35] = true;
   assert(a.read() == off && h.axle[1].gpio == 36);
   Max7219 matrix(io,h);
   assert(matrix.begin() && io.words == 14 && io.registers[10] == 4 && io.registers[12] == 1);
+  h.entryBrightness = 7;
+  Max7219 entryMatrix(io,h,SignalSide::ENTRY);
+  assert(entryMatrix.begin() && io.far[10] == 7 && io.registers[10] == 4);
+  MainSignal entry(bank,entryMatrix,h,SignalSide::ENTRY);
+  entry.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
+  assert(io.level[25] && io.level[26] && !io.level[32] && !io.level[33]);
+  assert(io.far[2] == 28 && !io.registers[2]);
+  entry.poll(Aspect::HALT,0,{},1);
+  assert(!io.level[25] && !io.level[26] && !io.far[2]);
   MainSignal signal(bank,matrix,h);
   signal.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
   assert(io.level[32] && io.level[33] && io.registers[2] == 28);

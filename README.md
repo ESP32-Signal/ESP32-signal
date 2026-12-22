@@ -5,7 +5,7 @@ Eisenbahnsicherungstechnik.** Phase 2 enthält die lokalen Steuerungen
 für Blockposten, Einfahrt und Bahnhofsende. Das Fahrdienstleiterpult hat eine
 eigene Rolle. Phase 3 ergänzt den RS-485-Transport und die Bussimulation.
 Phase 4 verwaltet Streckenblöcke, Verschubbereiche und Weichenabschnitte.
-Für den gemeinsamen Betrieb sind Konfiguration v4 und Busprotokoll v2 nötig.
+Für den gemeinsamen Betrieb sind Konfiguration v5 und Busprotokoll v2 nötig.
 Die Fünfknoten-Simulation läuft über `make check`.
 
 | Befehl | Ergebnis |
@@ -22,8 +22,8 @@ initialisiert keine Anlagenanschlüsse. Elektrische Ausgangszustände beim
 Booten sind damit nicht garantiert. Die Altziele haben eine andere Belegung
 und dürfen nicht für die neue Verdrahtung verwendet werden.
 
-Die optionalen Prüfstandziele setzen K1 und K2 auf Halt und protokollieren
-Achsen seriell. Das X8 löscht zusätzlich seine lokale Matrix. Vor Verwendung
+Die optionalen Prüfstandziele setzen alle Signalrelais auf Halt und protokollieren
+Achsen seriell. Das X8 löscht zusätzlich beide Matrizen. Vor Verwendung
 die [geänderte Belegung](GPIO.md) und den [Testplan](docs/test-plan.md)
 prüfen. Keine Freigabe und keine Weichenbewegung im Prüfstandprogramm.
 

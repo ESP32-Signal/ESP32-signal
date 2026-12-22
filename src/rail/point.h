@@ -23,7 +23,7 @@ class RelayPointDriver final : public PointDriver {
   bool command(uint8_t n, PointPosition target) override {
     if (!n || n > 3 || (target != PointPosition::STRAIGHT &&
                         target != PointPosition::DIVERGING)) return false;
-    return relays_.setRelay(n + 2, target == PointPosition::DIVERGING);
+    return relays_.setRelay(n + 4, target == PointPosition::DIVERGING);
   }
 };
 

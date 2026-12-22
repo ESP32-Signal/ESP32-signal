@@ -1,3 +1,4 @@
+#include "profiles.h"
 #include <initializer_list>
 #include "simulation.h"
 #include <cassert>
@@ -48,6 +49,14 @@ Config fixture(ModuleType role) {
 }
 
 int main() {
+  auto x8 = fixture(ModuleType::STATION);
+  x8.hardware = stationX8();
+  assert(validate(x8,Mode::DEVICE) == Error::OK);
+  x8.hardware.entryAxle[0] = x8.hardware.axle[0];
+  assert(validate(x8,Mode::DEVICE) == Error::PROFILE);
+  x8.hardware = stationX8();
+  x8.hardware.mcp[0].free = x8.hardware.mcp[0].straight;
+  assert(validate(x8,Mode::DEVICE) == Error::PROFILE);
   constexpr Mode sim = Mode::SIMULATION;
   State state;
   assert(state.movementLocked && !state.axle.valid && state.signal[0] == Aspect::HALT);

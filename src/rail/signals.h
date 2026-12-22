@@ -33,14 +33,17 @@ Bitmap orient(const Bitmap& input, uint8_t turns, bool mirror);
 class MainSignal {
   RelayDriver& relays_;
   MatrixDriver& matrix_;
+  uint8_t green_, yellow_;
   uint8_t rotation_, track_ = 0;
   bool mirror_, failed_ = false, initialized_ = false, crosses_ = false;
   Aspect aspect_ = Aspect::HALT;
   Millis since_ = 0;
   void halt();
  public:
-  MainSignal(RelayDriver& relays, MatrixDriver& matrix, const HardwareProfile& profile)
-      : relays_(relays), matrix_(matrix), rotation_(profile.rotation), mirror_(profile.mirror) {}
+  MainSignal(RelayDriver& relays, MatrixDriver& matrix, const HardwareProfile& profile, SignalSide side = SignalSide::EXIT)
+      : relays_(relays), matrix_(matrix), green_(side == SignalSide::ENTRY ? 3 : 1),
+        yellow_(green_ + 1), rotation_(side == SignalSide::ENTRY ? profile.entryRotation : profile.rotation),
+        mirror_(side == SignalSide::ENTRY ? profile.entryMirror : profile.mirror) {}
   void poll(Aspect requested, uint8_t track, Permission grant, Millis now);
   Aspect aspect() const { return aspect_; }
   bool failed() const { return failed_; }

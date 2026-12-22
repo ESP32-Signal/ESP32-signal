@@ -18,9 +18,9 @@ $(OUT)/%: test/%_test.cpp $(LEGACY) $(wildcard include/*.h)
 	@mkdir -p $(OUT)
 	$(CXX) $(CXXFLAGS) $< $(LEGACY) -o $@
 
-$(OUT)/foundation: test/foundation.cpp test/simulation.h $(wildcard src/rail/*.h) src/rail/config.cpp
+$(OUT)/foundation: test/foundation.cpp test/simulation.h $(wildcard src/rail/*.h) src/rail/config.cpp src/rail/profiles.cpp
 	@mkdir -p $(OUT)
-	$(CXX) $(CXXFLAGS) -Werror $< src/rail/config.cpp -o $@
+	$(CXX) $(CXXFLAGS) -Werror $< src/rail/config.cpp src/rail/profiles.cpp -o $@
 
 LOCAL := $(filter-out src/rail/main.cpp src/rail/bench.cpp src/rail/bus_bench.cpp src/rail/esp_bus.cpp,$(wildcard src/rail/*.cpp))
 $(OUT)/local $(OUT)/bus $(OUT)/sections: $(OUT)/%: test/%.cpp test/wire.h test/simulation.h $(wildcard src/rail/*.h) $(LOCAL)

@@ -60,8 +60,8 @@ constexpr uint8_t glyphs[][8] = {
 }
 
 void MainSignal::halt() {
-  bool yellowOff = relays_.setRelay(2,false);
-  bool greenOff = relays_.setRelay(1,false);
+  bool yellowOff = relays_.setRelay(yellow_,false);
+  bool greenOff = relays_.setRelay(green_,false);
   bool dark = matrix_.display(Bitmap{});
   if (!yellowOff || !greenOff || !dark) failed_ = true;
   aspect_ = Aspect::HALT;
@@ -87,8 +87,8 @@ void MainSignal::poll(Aspect requested, uint8_t track, Permission grant, Millis 
   Bitmap image;
   for (unsigned i = 0; i < 8; ++i) image.rows[i] = glyphs[crosses ? 0 : track][i];
   if (!matrix_.display(orient(image,rotation_,mirror_)) ||
-      (change && requested != Aspect::SHUNTING && !relays_.setRelay(1,true)) ||
-      (change && requested == Aspect::FREI_REDUCED && !relays_.setRelay(2,true))) {
+      (change && requested != Aspect::SHUNTING && !relays_.setRelay(green_,true)) ||
+      (change && requested == Aspect::FREI_REDUCED && !relays_.setRelay(yellow_,true))) {
     failed_ = true;
     halt();
     return;

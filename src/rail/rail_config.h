@@ -2,7 +2,7 @@
 #include "frame.h"
 
 namespace rail {
-constexpr uint16_t schema = 4;
+constexpr uint16_t schema = 5;
 constexpr unsigned maxPeers = 32, maxRoutes = 16, maxPoints = 3;
 
 enum class Level : uint8_t { UNSET, LOW_ACTIVE, HIGH_ACTIVE };
@@ -18,9 +18,16 @@ inline bool usablePin(const Pin& pin, Startup mode) {
          (n < 6 || n > 11) && n != 20 && n != 24 && (n < 28 || n > 31) &&
          pin.startup == mode && (pin.active == Level::LOW_ACTIVE || pin.active == Level::HIGH_ACTIVE);
 }
+enum class SignalSide { EXIT, ENTRY };
 struct HardwareProfile {
   Id id = 0;
   Mode mode = Mode::DEVICE;
+  bool dualSignal = false, entryFirst = false;
+  uint8_t entryRotation = 0, entryBrightness = 4;
+  bool entryMirror = true;
+  Pin entryAxle[2], sda, scl;
+  uint8_t mcpAddress = 0;
+  struct McpContacts { uint8_t straight, diverging, free; } mcp[maxPoints] = {};
   Pin relay[8], axle[2], rx, tx, enable, data, clock, select;
   struct Contacts { Pin straight, diverging, free; } contacts[maxPoints];
   uint8_t rotation = 0, brightness = 0; // quarter turns

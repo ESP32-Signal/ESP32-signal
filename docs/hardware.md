@@ -1,24 +1,12 @@
 # Hardwareplanung
 
-| Rolle | K1 | K2 | K3 bis K5 | Reserve |
-| --- | --- | --- | --- | --- |
-| Blockposten | Richtung A | Richtung B | keine Antriebe | K3–K4 |
-| Einfahrt | Rot/Grün | Gelb | keine Antriebe | K3–K4 |
-| Bahnhof | Rot/Grün | Gelb | Weichen 1–3 | K6–K8 |
+Die [GPIO-Tabelle](../GPIO.md) beschreibt die Prüfstandprofile. Der Blockposten
+X2 verwendet K1 und K2 für Richtung A und B. Der Bahnhof X8 verwendet
+K1/K2 für die Ausfahrt, K3/K4 für die Einfahrt und K5–K7 für drei Weichen.
+K8 bleibt frei. Die beiden MAX7219 teilen sich eine Kette.
+Relais- und Weichennummern beginnen bei 1.
 
-Die drei Anlagenrollen haben zwei Achskontakte und einen MAX3485. Einfahrt und Bahnhof
-erhalten je einen MAX7219 mit 8×8-Matrix und 74AHCT125. Jede Weiche hat
-zwei Endlagen und einen eigenen Detektor einschließlich Grenzzeichenbereich.
-Die Treiberschnittstellen verwenden Relais- und Weichennummern ab 1.
-Die Simulation trennt Stellauftrag und tatsächliche Rückmeldung.
-
-Die [GPIO-Tabelle](../GPIO.md) trennt Prüfstand und Altziele. X2 besitzt
-keine Reserverelais. Das X8 verwendet die bisherige Spiegelung und
-Helligkeit 4 als Ausgangspunkt für eine einzelne Matrix. Die neue Firmware
-benötigt kein OLED. Ein separates Bedienmodul benötigt Buszugang und eine
-noch festzulegende Bedienoberfläche.
-
-RelayBank initialisiert nur die beiden Signalrelais. beginDrive setzt für
+RelayBank initialisiert nur die Signalrelais. beginDrive setzt für
 jede Weiche eine extern bestätigte Trennung der Antriebsenergie und einen
 bekannten Anfangswert voraus. Die Software kann diese Trennung nicht messen.
 RelayPointDriver verwendet die alte Zuordnung Low für Gerade und High für

@@ -9,23 +9,36 @@ Anschlüsse. Die folgende Tabelle hat für die neue Firmware Vorrang.
 | --- | --- | --- |
 | K1 | 16 Signal A | 32 Ausfahrt Rot/Grün |
 | K2 | 17 Signal B | 33 Ausfahrt Gelb |
-| K3, K4, K5 | fehlen | 25, 26, 27 für Weichen 1, 2, 3 |
-| K6, K7, K8 | fehlen | 14, 12, 13 Reserve |
-| Achskontakte A, B | 32, 33 mit internem Pull-up | 35, 36 mit externen 10 kΩ |
-| MAX7219 DIN, CLK, CS | entfällt | 2, 15, 16 für die lokale Ausfahrmatrix |
+| K3, K4 | fehlen | 25 Einfahrt Rot/Grün, 26 Einfahrt Gelb |
+| K5, K6, K7 | fehlen | 27, 14, 12 Weichen 1–3 |
+| K8 | fehlt | 13 Reserve |
+| AZ1 A, B | 32, 33 mit internem Pull-up | 35, 36 |
+| AZ2 A, B | entfällt | 4, 18 |
+| MAX7219 DIN, CLK, CS | entfällt | 2, 15, 16 |
+| MAX3485 RX, TX, DE und /RE | offen | 34, 17, 19 |
+| MCP23017 SDA, SCL | entfällt | 21, 22 |
 | Konsole TX, RX | 1, 3 | 1, 3 |
 
-**Vor Umrüstung des X8 Verdrahtung prüfen.** K3 und K4 steuerten die Einfahrt,
-K5 steuerte Weiche 1. K5 ist jetzt für Weiche 3 vorgesehen. Die alte zweite
-Matrix muss aus der Kette entfernt werden. Die Prüfstandziele initialisieren
-nur K1 und K2. Die Antriebe müssen unabhängig gesperrt bleiben.
+**Vor Umrüstung von v4 die Weichenantriebe trennen.** K3 und K4 sind jetzt
+Signalrelais. K5 gehört zu Weiche 1. GPIO12 muss beim Booten Low bleiben.
+Die Relais sind aktiv High. Der Prüfstand initialisiert am X8 K1–K4,
+keine Antriebe. Die neuen Anschlüsse für AZ2, Bus und I²C sind Vorschläge
+im Profil stationX8 und müssen am konkreten Board geprüft werden.
 
-Die Relais sind aktiv High, die Achskontakte aktiv Low. Die neue Bedienung
-sitzt auf einem eigenen RS-485-Modul. Am X8 sind die Gleistasten 4, 18, 39
-sowie die weiteren Tasten 5 und 19 nicht mehr belegt. Bei beiden Modulen
-entfällt das OLED an 21 und 22. GPIO39 ist nur Eingang, GPIO5 ein Strap-Pin.
-Die alten Paarungsleitungen sind nicht automatisch dem Bus zugeordnet.
-RS-485, Endlagen, Freimeldungen sowie Einfahr- und Pultplatine sind noch offen.
+Beide Achszählstellen verwenden direkte Eingänge mit externen 10-kΩ-Pull-ups
+an 3,3 V und aktivem Low. Die direkte Abtastung vermeidet I²C-Latenz.
+Für AZ2 geschützte, gegebenenfalls galvanisch getrennte Empfänger vorsehen.
+Lange Außenleitungen nicht direkt an GPIOs anschließen.
+
+Am MCP23017 (0x20) sind Gerade, Abzweig und Frei in dieser Reihenfolge
+für W1 auf GPA0–2, W2 auf GPA3–5 und W3 auf GPA6, GPA7, GPB0 vorgesehen.
+Die Profilprüfung kontrolliert die Zuordnung. Der Prüfstand liest den
+Expander noch nicht aus. Das separate Ziel bench_bus hat eigene Parameter.
+
+Beide Matrizen sitzen an der Ausfahrt. Über 74AHCT125 gehen CLK und CS an
+beide, DIN an EXIT_DISPLAY und dessen DOUT an ENTRY_DISPLAY. Bei umgekehrter
+Kette entryFirst setzen. rotation, mirror und brightness gelten für die
+Ausfahrt, entryRotation, entryMirror und entryBrightness für die Einfahrt.
 
 ## Historische Belegung für block und bahnhof
 
