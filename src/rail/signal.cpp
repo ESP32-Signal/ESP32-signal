@@ -69,11 +69,25 @@ void MainSignal::halt() {
   initialized_ = true;
 }
 
+// Only retain an already displayed entry track. This cannot initiate a clearance.
+void MainSignal::retainTrack(uint8_t track, Permission grant, Millis now) {
+  if (failed_ || side() != SignalSide::ENTRY || !track || track != track_ ||
+      aspect_ == Aspect::SHUNTING || !grant.current(now)) return halt();
+  if (aspect_ == Aspect::HALT) return;
+  bool yellowOff = relays_.setRelay(yellow_,false);
+  bool greenOff = relays_.setRelay(green_,false);
+  aspect_ = Aspect::HALT;
+  if (!yellowOff || !greenOff) {
+    failed_ = true;
+    halt();
+  }
+}
+
 void MainSignal::poll(Aspect requested, uint8_t track, Permission grant, Millis now) {
   if (!initialized_) halt();
   if (failed_ || !grant.current(now) || !track || track > 9 || rotation_ > 3 ||
       requested == Aspect::HALT || requested > Aspect::SHUNTING) {
-    if (failed_ || aspect_ != Aspect::HALT) halt();
+    if (failed_ || aspect_ != Aspect::HALT || track_) halt();
     return;
   }
   bool change = aspect_ != requested || track != track_;

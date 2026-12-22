@@ -2,8 +2,8 @@
 #include "frame.h"
 
 namespace rail {
-constexpr uint16_t schema = 5;
-constexpr unsigned maxPeers = 32, maxRoutes = 16, maxPoints = 3;
+constexpr uint16_t schema = 6;
+constexpr unsigned maxPanels = 4, maxPeers = 32, maxRoutes = 16, maxPoints = 3;
 
 enum class Level : uint8_t { UNSET, LOW_ACTIVE, HIGH_ACTIVE };
 enum class Startup : uint8_t { UNSET, INACTIVE, ISOLATED };
@@ -57,6 +57,9 @@ struct Config {
   ModuleType role = ModuleType::BLOCK_POST;
   Id line = 0, station = 0, stationEnd = 0, counter = 0;
   Address controlledStation = 0;
+  Id panelRevision = 0;
+  uint8_t panelCount = 0;
+  Address panels[maxPanels] = {};
   Address ends[2] = {};
   Section adjacent[2];
   Id pointSections[maxPoints] = {};

@@ -1,3 +1,4 @@
+#include "panel_frame.h"
 #include "bus.h"
 
 namespace rail {
@@ -10,7 +11,7 @@ bool BusManager::begin(const Config& c, uint32_t boot, Millis now, uint32_t init
   *this = BusManager{};
   if (c.peerCount < 2 || c.peerCount > maxPeers || !boot || !c.freshness ||
       !tokenSlot(c) ||
-      c.role > ModuleType::DISPATCHER) return false;
+      c.role > ModuleType::CONTROL_PANEL) return false;
   guard_ = c.busGuard;
   slot_ = tokenSlot(c);
   for (int i = 0; i < c.peerCount; ++i) {
@@ -42,7 +43,8 @@ void BusManager::invalidate() {
 }
 
 bool BusManager::queue(const Frame& f, Millis now) {
-  if (f.type == Message::SECTION_STATUS || f.type == Message::AXLE_COUNTER_STATUS) return false;
+  if (f.type == Message::STATE_SNAPSHOT || f.type == Message::SECTION_STATUS || f.type == Message::AXLE_COUNTER_STATUS ||
+      (f.type >= Message::DIRECTION_PREPARE && f.type <= Message::DIRECTION_STATUS)) return false;
   if (!running_ || pending_ || f.type <= Message::TOKEN || !validMessage(f) ||
       (f.source && f.source != ring_[self_]) || f.destination == ring_[self_]) return false;
   if (directed(f.type) && (!synchronized_ || !online(f.destination,now))) return false;
@@ -152,7 +154,13 @@ void BusManager::send(BusPort& port, Millis now, bool recover, BusPublisher* pub
     Frame report;
     if (publisher->prepare(report,now,generation_) && report.boot == boot_ &&
         report.source == ring_[self_] && validMessage(report) &&
-        (report.type == Message::AXLE_COUNTER_STATUS || report.type == Message::SECTION_STATUS))
+        (report.type == Message::AXLE_COUNTER_STATUS || report.type == Message::SECTION_STATUS ||
+         report.type == Message::DIRECTION_STATUS ||
+         (role_ == ModuleType::CONTROL_PANEL && report.length == panelCommandSize &&
+          report.destination != ring_[self_] && online(report.destination,now)) ||
+         (report.type == Message::STATE_SNAPSHOT && role_ == ModuleType::STATION) ||
+         (report.type >= Message::DIRECTION_PREPARE && report.type <= Message::DIRECTION_COMMIT &&
+          report.destination != ring_[self_] && online(report.destination,now))))
       f = report;
   }
   f.source = ring_[self_];

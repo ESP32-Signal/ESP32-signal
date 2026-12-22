@@ -28,6 +28,8 @@ class RelayPointDriver final : public PointDriver {
 };
 
 struct Interlock {
+  Interlock() = default;
+  Interlock(bool l, bool c, bool f) : locked(l), conflict(c), fault(f) {}
   bool locked = true, conflict = true, fault = true;
 };
 enum class PointFault : uint8_t { NONE, CONTACTS, LOST_POSITION, TIMEOUT, DRIVER, INTERLOCK };
@@ -38,6 +40,8 @@ class PointController {
   const OccupancyDetector& detector_;
   Millis travel_, start_ = 0;
   PointPosition position_ = PointPosition::UNKNOWN, target_ = PointPosition::UNKNOWN;
+  friend class RouteManager;
+  bool reserved_ = false, manualLock_ = false;
   PointFault fault_ = PointFault::NONE;
   void fail(PointFault fault);
  public:

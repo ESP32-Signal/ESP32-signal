@@ -4,6 +4,8 @@
 
 namespace rail {
 struct Permission {
+  Permission() = default;
+  Permission(bool v, Millis time, Millis duration) : valid(v), updated(time), lifetime(duration) {}
   bool valid = false;
   Millis updated = 0, lifetime = 0;
   bool current(Millis now) const { return valid && lifetime && !elapsed(now,updated,lifetime); }
@@ -45,6 +47,8 @@ class MainSignal {
         yellow_(green_ + 1), rotation_(side == SignalSide::ENTRY ? profile.entryRotation : profile.rotation),
         mirror_(side == SignalSide::ENTRY ? profile.entryMirror : profile.mirror) {}
   void poll(Aspect requested, uint8_t track, Permission grant, Millis now);
+  void retainTrack(uint8_t track, Permission grant, Millis now);
+  SignalSide side() const { return green_ == 3 ? SignalSide::ENTRY : SignalSide::EXIT; }
   Aspect aspect() const { return aspect_; }
   bool failed() const { return failed_; }
 };

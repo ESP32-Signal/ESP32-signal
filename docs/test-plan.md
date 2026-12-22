@@ -78,3 +78,33 @@ Meldeintervall, widersprüchliche Eigentümer, ungültige Sensoren, abgelaufene
 Weichenfreimeldung, Neustart unter Belegung, einseitigen und vollständigen
 Telegrammverlust, Duplikate, alte Sequenzen und Überlauf der Ereignisnummer.
 Die Grundstellung wird auch bei unzulässigem Auftrag und Logfehler geprüft.
+
+## Phase 5 · Richtungsprüfung
+
+Das Ziel direction in make check nutzt die Topologie aus Phase 4 und den
+simulierten RS-485-Bus. Es prüft beide Richtungen, Folgezugerlaubnis,
+Räumung mit belegtem Block, verbleibende Ansprüche, lokalen Verschub,
+gleichzeitige Anträge, Rücknahme, unvollständige Passage und Neustart.
+Weitere Läufe verlieren gezielt PREPARE, ACK, COMMIT oder die abschließende
+Statusmeldung. Ein Teilnehmer sendet nur noch Heartbeats. Die Erlaubnis muss
+ablaufen. Ein sechster Teilnehmer prüft den Antrag über das Pult.
+
+## Phase 6 · Fahrstraßenprüfung
+
+Das Ziel routes verwendet fünf Anlagenmodule und ein Pult auf TestWire.
+Es prüft Anträge ohne Erlaubnis, Konflikte, Stellauftrag, Endlagen,
+Einzelstellversuche, erwartete Belegung, Rückstellung bei AZ1 und AZ2,
+Zielgleisanzeige bis zur Räumung, beide Verschubrichtungen, falsche
+Fahrtrichtung, Busverlust, Rücknahme, verweigerte und erfolgreiche
+Auflösung, Statusrückmeldung, Speicherfehler und Neustart mit Sperre.
+Der Speicher im Test bildet keinen Stromausfall während eines
+Schreibvorgangs auf dem Gerät nach.
+
+## Gleisbildstellpult
+
+Das Ziel panel prüft in make check mit zwei Pulten die Tastenfolgen,
+Konfigurationsfehler, Fahrtanforderungen, Weichenlagen und Sperren,
+Signale, Rücknahme, Richtungswechsel, konkurrierende und wiederholte
+Aufträge, Lampenpriorität sowie Ausfall und Wiederanmeldung. Die
+[Prüfanleitung](control-panel.md) beschreibt den ESP32-Prüfstand
+und die ausstehenden Messungen an der Anlage.

@@ -5,13 +5,18 @@ Eisenbahnsicherungstechnik.** Phase 2 enthält die lokalen Steuerungen
 für Blockposten, Einfahrt und Bahnhofsende. Das Fahrdienstleiterpult hat eine
 eigene Rolle. Phase 3 ergänzt den RS-485-Transport und die Bussimulation.
 Phase 4 verwaltet Streckenblöcke, Verschubbereiche und Weichenabschnitte.
-Für den gemeinsamen Betrieb sind Konfiguration v5 und Busprotokoll v2 nötig.
-Die Fünfknoten-Simulation läuft über `make check`.
+Phase 5 ergänzt die [Streckenerlaubnis](docs/direction-management.md).
+Phase 6 verwaltet [Fahrstraßen](docs/route-management.md) und Weichenverriegelungen.
+Das [Gleisbildstellpult](docs/control-panel.md) ergänzt die physische
+Zweitastenbedienung mit simulierten 32-Kanal-Baugruppen.
+Für den gemeinsamen Betrieb sind Konfiguration v6 und Busprotokoll v3 nötig.
+Die Simulation mit fünf bis sieben Teilnehmern läuft über `make check`.
 
 | Befehl | Ergebnis |
 | --- | --- |
 | `make check` | Native Tests mit GNU Make und einem C++14-Compiler |
 | `pio run` | Neues Standardziel rail für ESP32 mit Arduino |
+| `pio run -e bench_panel` | Stellpultprüfstand mit seriellen Tastenmasken und LED-Ausgabe |
 | `pio run -e bench_bus` | RS-485-Prüfprogramm, Adresse und Pins zunächst gesperrt |
 | `pio run -e bench_x2 -e bench_x8` | Lokale Prüfstandziele für die vorhandenen Platinen |
 | `pio run -e block -e bahnhof` | Bisherige ESP-NOW-Firmware |

@@ -25,7 +25,7 @@ bool validProfile(const Config& c, Mode mode) {
   if (h.rx.active != Level::HIGH_ACTIVE || h.tx.active != Level::HIGH_ACTIVE ||
       h.enable.active != Level::HIGH_ACTIVE || !pin(h.rx, Startup::UNSET) || !pin(h.tx, Startup::INACTIVE) ||
       !pin(h.enable, Startup::INACTIVE)) return false;
-  if (c.role == ModuleType::DISPATCHER) {
+  if (operatorRole(c.role)) {
     for (const auto& relay : h.relay) if (relay.gpio != -1) return false;
     return h.axle[0].gpio == -1 && h.axle[1].gpio == -1 && h.data.gpio == -1 &&
            h.clock.gpio == -1 && h.select.gpio == -1;
@@ -75,8 +75,11 @@ bool validRoutes(const Config& c) {
         r.shuntingSection != c.adjacent[0].id || (!shunt && !r.lineBlock) ||
         r.lineBlock == r.shuntingSection || (r.pointMask >> c.pointCount) ||
         (r.conflicts >> c.routeCount) || (r.conflicts & (1u << i))) return false;
+    for (unsigned j = 0; j < c.pointCount; ++j)
+      if (r.lineBlock && r.lineBlock == c.pointSections[j]) return false;
     for (unsigned j = 0; j < i; ++j)
-      if (c.routes[j].id == r.id ||
+      if ((r.lineBlock && c.routes[j].lineBlock && r.lineBlock != c.routes[j].lineBlock) ||
+          c.routes[j].id == r.id ||
           ((r.conflicts >> j) & 1) != ((c.routes[j].conflicts >> i) & 1)) return false;
     for (unsigned j = 0; j < maxPoints; ++j) {
       auto pos = r.required[j];
@@ -93,8 +96,8 @@ Error validate(const Config& c, Mode runtime) {
   if (c.version != schema) return Error::VERSION;
   bool station = c.role == ModuleType::STATION;
   bool block = c.role == ModuleType::BLOCK_POST;
-  bool desk = c.role == ModuleType::DISPATCHER;
-  if (!c.line || (!desk && !c.counter) || c.role > ModuleType::DISPATCHER ||
+  bool desk = operatorRole(c.role);
+  if (!c.line || (!desk && !c.counter) || c.role > ModuleType::CONTROL_PANEL ||
       (!block && (!c.station || !c.stationEnd))) return Error::IDENTITY;
   if (!tokenSlot(c) || c.peerCount > maxPeers) return Error::BUS;
   if (c.freshness <= c.peerCount*tokenSlot(c) || c.freshness >= 0x80000000u)
@@ -107,6 +110,15 @@ Error validate(const Config& c, Mode runtime) {
   if (!member(c,c.address) || !member(c,c.ends[0]) || !member(c,c.ends[1]) ||
       c.ends[0] == c.ends[1] ||
       station != (c.address == c.ends[0] || c.address == c.ends[1])) return Error::TOPOLOGY;
+  if (c.panelCount > maxPanels || (c.panelCount && !station) ||
+      ((c.panelCount || c.role == ModuleType::CONTROL_PANEL) && !c.panelRevision))
+    return Error::TOPOLOGY;
+  for (unsigned i = 0; i < c.panelCount; ++i) {
+    Address a = c.panels[i];
+    if (!member(c,a) || a == c.ends[0] || a == c.ends[1] ||
+        a == c.adjacent[0].neighbor) return Error::TOPOLOGY;
+    for (unsigned j = 0; j < i; ++j) if (a == c.panels[j]) return Error::TOPOLOGY;
+  }
   if (desk) {
     if (c.counter || c.routeCount || c.pointCount || c.adjacent[0].id || c.adjacent[1].id ||
         (c.controlledStation != c.ends[0] && c.controlledStation != c.ends[1]))

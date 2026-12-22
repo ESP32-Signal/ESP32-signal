@@ -6,7 +6,10 @@ using Id = uint16_t;
 using Address = uint8_t;
 using Millis = uint32_t;
 
-enum class ModuleType : uint8_t { BLOCK_POST, ENTRY_SIGNAL, STATION, DISPATCHER };
+enum class ModuleType : uint8_t { BLOCK_POST, ENTRY_SIGNAL, STATION, DISPATCHER, CONTROL_PANEL };
+inline bool operatorRole(ModuleType r) {
+  return r == ModuleType::DISPATCHER || r == ModuleType::CONTROL_PANEL;
+}
 enum class SectionType : uint8_t { LINE_BLOCK, SHUNTING_SECTION, POINT_SECTION };
 enum class SectionState : uint8_t { UNKNOWN, FREE, OCCUPIED, FAULT };
 enum class DirectionState : uint8_t {

@@ -1,4 +1,9 @@
-# Konfiguration v5
+# Konfiguration v6
+
+Version 6 ergänzt die [Stellpultzuordnung](control-panel.md) und die
+Rolle CONTROL_PANEL. Datensätze neu erzeugen. Ohne neue Pulte bleiben
+panelRevision, panelCount und panels null. Verwendet der Bahnhof Pulte,
+Planrevision und freigegebene Adressen in den Stationsdaten eintragen.
 
 Version 5 ändert das X8-Profil. Ältere Datensätze werden abgewiesen.
 Das Profil mit stationX8() neu erstellen und die Verdrahtung anhand von
@@ -56,7 +61,7 @@ Startup::UNSET, TX und DE haben Startup::INACTIVE.
 
 Das Ziel bench_bus hat absichtlich Adresse 0 und unbestimmte GPIOs.
 Für einen isolierten Busprüfstand in platformio.ini je Gerät RAIL_ADDRESS,
-RAIL_ROLE (0 Block, 1 Einfahrt, 2 Bahnhof, 3 Pult), RAIL_RX, RAIL_TX und
+RAIL_ROLE (0 Block, 1 Einfahrt, 2 Bahnhof, 3 DISPATCHER, 4 CONTROL_PANEL), RAIL_RX, RAIL_TX und
 RAIL_DE nach geprüfter Verdrahtung setzen. RAIL_RING ist die identische
 kommagetrennte Adressliste. RAIL_BAUD und RAIL_FRESHNESS geben Baudrate und
 Datenalter in ms an. GPIO1 und 3 sind für die Diagnose reserviert. Keine

@@ -10,7 +10,7 @@ bool ready = false;
 constexpr Address addresses[] = {RAIL_RING};
 static_assert(sizeof(addresses) <= maxPeers, "Ring too large");
 static_assert(RAIL_ADDRESS >= 0 && RAIL_ADDRESS < 255, "Invalid address");
-static_assert(RAIL_ROLE >= 0 && RAIL_ROLE <= 3, "Invalid role");
+static_assert(RAIL_ROLE >= 0 && RAIL_ROLE <= 4, "Invalid role");
 
 Pin busPin(int gpio, Startup startup) {
   Pin pin;

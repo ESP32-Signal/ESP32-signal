@@ -1,5 +1,23 @@
 # Änderungen
 
+## Gleisbildstellpult
+
+- CONTROL_PANEL mit Zweitastenbedienung, Gruppenfunktionen und lokaler LED-Ausleuchtung.
+- Konfiguration v6, Adressfreigabe, korrelierte Ergebnisse und vollständige Zustandsmeldungen.
+- Sieben-Knoten-Test und ESP32-Ziel bench_panel für simulierte Baugruppen.
+
+## Phase 6 – Fahrstraßenverwaltung
+
+- Zug- und Verschubfahrstraßen mit Stellpultanträgen, Weichenverriegelung und Statusmeldungen.
+- Rückstellung nach Achspassage, Zielgleisanzeige bei Einfahrt und manuelle Auflösung.
+- RouteStore für gespeicherte Sperren und Neustarttests in der Simulation.
+
+## Phase 5 – Streckenerlaubnis
+
+- Richtungswechsel mit Räumung, Einzelbestätigungen und Versionsprüfung.
+- Busprotokoll v3 mit erweitertem Richtungsstatus. Alle Teilnehmer gemeinsam aktualisieren.
+- Simulation mit fünf Anlagenmodulen und optionalem Pult in make check.
+
 ## Phase 4 – Abschnittsverwaltung
 
 - Eigentümer, Zählbilanz, Weichenfreimeldung und kontrollierte Grundstellung

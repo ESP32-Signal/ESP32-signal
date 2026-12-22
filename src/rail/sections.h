@@ -9,6 +9,8 @@ enum class SectionFault : uint8_t {
 };
 
 struct SectionView {
+  SectionView() = default;
+  SectionView(SectionState s, int32_t count, SectionFault f) : state(s), balance(count), fault(f) {}
   SectionState state = SectionState::UNKNOWN;
   int32_t balance = 0;
   SectionFault fault = SectionFault::NONE;
@@ -42,6 +44,15 @@ class SectionManager final : public BusPublisher {
     SectionState reported = SectionState::UNKNOWN;
     bool current = false, initialized = false, confirmed = false;
   } boundaries_[2];
+  // A station observes the two reports for the line beyond its shunting section.
+  Id observed_ = 0;
+  struct Observation {
+    BoundaryReport report;
+    Address source = 0;
+    Millis seen = 0;
+  } owner_, mirror_;
+  bool topologyFault_ = false;
+  SectionView observedLine(Millis now) const;
   Address address_ = 0;
   Id counter_ = 0, line_ = 0;
   AxleSnapshot local_;
@@ -59,6 +70,7 @@ class SectionManager final : public BusPublisher {
   bool prepare(Frame& f, Millis now, uint32_t generation) override;
   // Returns true only for messages to be handled by another subsystem.
   bool poll(BusManager& bus, BusPort& port, const AxleSnapshot& local, Millis now, Frame& other);
+  bool stationCounters(AxleSnapshot& local, AxleSnapshot& remote, Millis now) const;
   bool samplePoint(Id section, const OccupancyDetector& detector, Millis now);
   SectionView view(Id section, Millis now) const;
   bool resetAfterInspection(Id section, Id operatorId, bool inspectedEmpty,

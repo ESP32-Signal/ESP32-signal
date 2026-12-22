@@ -1,4 +1,4 @@
-# RS-485 – Protokollversion 2
+# RS-485 – Protokollversion 3
 
 ## Leitung und Rahmen
 
@@ -18,7 +18,7 @@ den Decoder erneut.
 
 | Offset | Bytes | Inhalt |
 | --- | ---: | --- |
-| 0 | 1 | Version 2 |
+| 0 | 1 | Version 3 |
 | 1 | 1 | Typ laut Tabelle |
 | 2 | 1 | Quelle 1–254 |
 | 3 | 1 | Ziel 1–254 oder 255 für Broadcast |
@@ -40,8 +40,8 @@ Bitbreite. i32 ist vorzeichenbehaftet im Zweierkomplement. Enumwerte
 entsprechen der Reihenfolge in types.h ab 0. Alle Nachrichten ohne E
 gehen an Broadcast. E besteht aus der letzten beobachteten Neustartkennung
 und Sequenz des Empfängers (je u32). BusManager setzt E beim Senden.
-Die Tabelle definiert das Transportformat. Richtungs- und Fahrstraßenlogik
-folgen in Phase 5 und 6. Alle Teilnehmer müssen Version 2 verwenden.
+Die Tabelle definiert das Transportformat. Version 3 erweitert DIRECTION_STATUS.
+Alle Teilnehmer müssen gemeinsam umgestellt werden.
 
 | Typ | Name | Nutzdaten in Reihenfolge |
 | ---: | --- | --- |
@@ -56,7 +56,7 @@ folgen in Phase 5 und 6. Alle Teilnehmer müssen Version 2 verwenden.
 | 9 | DIRECTION_PREPARE | E, Richtungsdaten |
 | 10 | DIRECTION_ACK | E, Richtungsdaten |
 | 11 | DIRECTION_COMMIT | E, Richtungsdaten |
-| 12 | DIRECTION_STATUS | Richtungsdaten |
+| 12 | DIRECTION_STATUS | Richtungsdaten, Flags u8, Ende A u8, Ende B u8 |
 | 13 | DIRECTION_CANCEL | E, Pultdaten |
 | 14 | ROUTE_REQUEST | E, Pultdaten |
 | 15 | ROUTE_STATUS | Fahrstraße u16, Zustand u8 |
@@ -86,7 +86,7 @@ Die lokale Neustartkennung steht im Rahmenkopf. Zusammen mit Adresse und
 Ereignisnummer identifiziert sie den Zählstand. Typ 6 ist für Einzelereignisse
 reserviert. Die Bilanz verwendet nur die kumulativen Meldungen 5 und 7.
 
-SectionManager erstellt je Tokenübergabe eine aktuelle Meldung, sofern kein
+Im alleinigen Abschnittsbetrieb erstellt SectionManager je Tokenübergabe eine aktuelle Meldung, sofern kein
 HELLO, Wiederanlauf oder anderer Sendeauftrag ansteht. Bei zwei Abschnitten
 wechselt die Auswahl nach jeder Meldung. Die normale Sendewarteschlange
 lehnt Typ 5 und 7 ab. Ausbleibende Meldungen sperren nach freshness auch
@@ -97,6 +97,13 @@ bei laufenden Heartbeats die Freimeldung.
 Richtungsdaten enthalten Strecke u16, Transaktion u32, Erlaubnisversion
 u32 und DirectionState u8. PREPARE, ACK und COMMIT gehen einzeln an
 die betroffenen Teilnehmer. Ein Transporterfolg ist keine Zustimmung.
+
+STATUS umfasst 14 Byte. Bit 0 bestätigt gültige Daten, Bit 1 die
+Räumbereitschaft. Bits 2–3 kodieren den Antrag und Bits 4–5 das Wechselziel
+(0 keines, 1 A→B, 2 B→A). Bits 6–7 bleiben null. Bei laufendem Wechsel
+trägt STATUS noch die bisherige Version. PREPARE, ACK und COMMIT tragen
+die Zielversion. Typen 9 bis 12 entstehen direkt beim Tokenzugriff.
+Die [Streckenerlaubnis](direction-management.md) beschreibt die Abstimmung.
 
 Pultdaten enthalten Strecke, Bahnhof, Ende und Fahrstraße (je u16)
 sowie Aktion u8. Aktionen 0, 1 und 2 fordern eine Fahrstraße an,
@@ -177,3 +184,58 @@ identische Listen und regelmäßiges Polling deutlich schneller als G voraus.
 Getrennte Bussegmente, gleichzeitiger Wiederanschluss und dauerhafte
 Störsender können Kollisionen verursachen. Die Simulation ersetzt keine
 Messung von Laufzeiten und DE/RE auf der realen Leitung.
+
+## Erweiterung für CONTROL_PANEL
+
+Die Erweiterung behält Rahmenversion 3, Token, Empfängerbezug E,
+Sequenzen, Neustartkennung und CRC bei. HELLO kennt zusätzlich Rolle 4.
+Die bisherigen 17-Byte-Aufträge des DISPATCHER bleiben gültig. Vor
+Verwendung der neuen Nachrichten alle Ringteilnehmer aktualisieren,
+da ältere Empfänger unbekannte Typen verwerfen können.
+
+| Typ | Name | Pultnutzdaten |
+| ---: | --- | --- |
+| 8 | DIRECTION_REQUEST | 31 Byte, Aktion 6 nach A oder 7 nach B |
+| 14 | ROUTE_REQUEST | 31 Byte, Aktion 0 Antrag oder 1 Rücknahme |
+| 21 | POINT_TOGGLE_REQUEST | 31 Byte, Aktion 2 |
+| 22 | POINT_LOCK_REQUEST | 31 Byte, Aktion 3 |
+| 23 | POINT_UNLOCK_REQUEST | 31 Byte, Aktion 4 |
+| 24 | SIGNAL_STOP_REQUEST | 31 Byte, Aktion 5 |
+| 25 | STATE_SNAPSHOT | 46 Byte, Broadcast einschließlich Auftragsergebnis |
+
+Der gerichtete Auftrag enthält E an Offset 0, Strecke, Bahnhof, Ende,
+Planrevision und Objekt ab Offset 8 (je u16), Aktion an 18 und anschließend
+Antragsnummer, Snapshotnummer und Neustartkennung der Station (je u32).
+Objekt ist die Fahrstraßen-ID, Weichennummer, Signal-ID oder Strecken-ID.
+Der Bahnhof identifiziert Anträge anhand der Pultadresse, Neustartkennung
+des Pults und aufsteigender Antragsnummer. Alte oder doppelte Anträge
+führen keine zweite Aktion aus. Das Pult stoppt die Vergabe bei UINT32_MAX.
+Nur der aktuelle oder unmittelbar vorherige, noch frische Snapshot derselben
+Busgeneration und Station ist zulässig.
+
+| Offset | STATE_SNAPSHOT |
+| --- | --- |
+| 0, 2, 4, 6 | Strecke, Bahnhof, Ende und Planrevision, je u16 |
+| 8, 10, 11 | Fahrstraßen-ID u16, RouteState und RouteFault je u8 |
+| 12, 13 | Verschubbereich und Streckenblock, je SectionState u8 |
+| 14, 15, 16 | Ausfahrt und Einfahrt je Aspect u8, unbekannte Signale als Bitmaske |
+| 17, 18, 19 | Richtung und Wechselziel je DirectionState u8, Reserve null |
+| 20, 24, 28 | Je Weiche vier u8 für Lage, Stellziel, Belegung und Sperrung |
+| 32 | Snapshotnummer u32 |
+| 36, 37, 41, 45 | Ergebnis für Pultadresse u8, Pultstart u32, Antrag u32, Ergebnisbits u8 |
+
+Die Ergebnisbits sind kumulativ. 1 bedeutet empfangen, 2 angenommen,
+4 abgelehnt, 8 Ausführung begonnen, 16 erfolgreich und 32 fehlgeschlagen.
+Ein abgeschlossener Auftrag kann mehrere Stufen in einer Meldung enthalten.
+Nur Bit 16 meldet Erfolg. Für einen Fahrstraßenantrag bedeutet dies die
+erteilte Freigabe, für eine Weiche das Erreichen der Endlage. Ergebnisse
+mehrerer Pulte wechseln sich ab. Ohne Ergebnis bleiben die letzten zehn
+Bytes null. Eine Störungsquittierung wirkt ausschließlich lokal.
+
+Bei aktiviertem Pult bietet die Station jeden zweiten Abschnittstermin
+für einen vollständigen Snapshot an. Dadurch bleiben der Abschnitt und
+die Richtungsabstimmung im Umlauf. Unveränderte Daten können bis zur
+Auffrischung übersprungen werden. Vier maximale Tokenumläufe bleiben
+als Zeitreserve. Zusätzliche Warteschlangenaufträge und reale Messwerte
+sind bei der Wahl von freshness einzurechnen. Keine LED-Blinkimpulse
+werden übertragen. Die Zustandsmeldung ist keine Fahrterlaubnis.

@@ -10,7 +10,7 @@ bool clearContacts(const AxleSnapshot& s) { return s.valid && !s.partial && plau
 
 bool SectionManager::begin(const Config& c, Mode mode, uint32_t generation) {
   *this = SectionManager{};
-  if (c.role == ModuleType::DISPATCHER || validate(c,mode) != Error::OK) return false;
+  if (operatorRole(c.role) || validate(c,mode) != Error::OK) return false;
   address_ = c.address;
   line_ = c.line;
   counter_ = c.counter;
@@ -18,6 +18,8 @@ bool SectionManager::begin(const Config& c, Mode mode, uint32_t generation) {
   for (unsigned i = 0; i < c.pointCount; ++i) points_[i].id = c.pointSections[i];
   count_ = c.role == ModuleType::STATION ? 1 : 2;
   generation_ = generation;
+  for (unsigned i = 0; i < c.routeCount; ++i)
+    if (c.routes[i].lineBlock) observed_ = c.routes[i].lineBlock;
   for (unsigned i = 0; i < count_; ++i) boundaries_[i].config = c.adjacent[i];
   return true;
 }
@@ -71,6 +73,7 @@ void SectionManager::update(const AxleSnapshot& local, uint32_t generation, Mill
     if (local.event != local_.event || local.partial || !local.valid) b.confirmed = false;
     apply(b,local_,local,b.config.localIn);
   }
+  if (generation != generation_) owner_ = mirror_ = Observation{};
   generation_ = generation;
   local_ = local;
   sampled_ = now;
@@ -79,6 +82,17 @@ void SectionManager::update(const AxleSnapshot& local, uint32_t generation, Mill
 void SectionManager::receive(const Frame& f, Millis now) {
   BoundaryReport r;
   if (!decodeBoundary(f,r) || r.line != line_) return;
+  if (observed_ && r.section.id == observed_) {
+    const auto& entry = boundaries_[0].config;
+    auto& sample = f.type == Message::SECTION_STATUS ? owner_ : mirror_;
+    if (r.section.type != SectionType::LINE_BLOCK ||
+        (sample.source && sample.source != f.source) ||
+        (f.source != entry.neighbor && r.section.neighbor != entry.neighbor))
+      topologyFault_ = true;
+    sample.report = r;
+    sample.source = f.source;
+    sample.seen = now;
+  }
   for (unsigned i = 0; i < count_; ++i) {
     auto& b = boundaries_[i];
     const auto& s = b.config;
@@ -172,7 +186,39 @@ bool SectionManager::samplePoint(Id section, const OccupancyDetector& detector, 
   return false;
 }
 
+bool SectionManager::stationCounters(AxleSnapshot& local, AxleSnapshot& remote, Millis now) const {
+  const auto& b = boundaries_[0];
+  local = local_;
+  remote = b.remote;
+  return count_ == 1 && b.current && b.fault == SectionFault::NONE &&
+         !elapsed(now,b.seen,freshness_) && !elapsed(now,sampled_,freshness_) &&
+         local.valid && remote.valid;
+}
+
+SectionView SectionManager::observedLine(Millis now) const {
+  const auto& a = owner_.report;
+  const auto& b = mirror_.report;
+  const auto& entry = boundaries_[0];
+  if (topologyFault_) return {SectionState::FAULT,0,SectionFault::TOPOLOGY};
+  if (!owner_.source || !mirror_.source || elapsed(now,owner_.seen,freshness_) ||
+      elapsed(now,mirror_.seen,freshness_)) return {};
+  const auto& near = owner_.source == entry.config.neighbor ? a : b;
+  if (a.section.neighbor != mirror_.source || b.section.neighbor != owner_.source ||
+      a.section.neighborCounter != b.counter || b.section.neighborCounter != a.counter ||
+      a.section.localIn != b.section.remoteIn || a.section.remoteIn != b.section.localIn ||
+      near.counter != entry.config.neighborCounter || near.section.localIn == entry.config.remoteIn)
+    return {SectionState::FAULT,0,SectionFault::TOPOLOGY};
+  if (!clearContacts(a.axle) || !clearContacts(b.axle) || a.peerBoot != b.axle.boot ||
+      a.peerEvent != b.axle.event || a.history != b.history ||
+      near.axle.boot != entry.remote.boot || near.axle.event != entry.remote.event) return {};
+  if ((a.state == SectionState::FREE && a.balance != 0) ||
+      (a.state == SectionState::OCCUPIED && a.balance <= 0))
+    return {SectionState::FAULT,0,SectionFault::INCONSISTENT};
+  return {a.state,a.balance,a.state == SectionState::FAULT ? SectionFault::REMOTE : SectionFault::NONE};
+}
+
 SectionView SectionManager::view(Id section, Millis now) const {
+  if (section && section == observed_) return observedLine(now);
   for (const auto& point : points_) {
     if (section && point.id == section && !elapsed(now,point.seen,freshness_)) {
       SectionView v;

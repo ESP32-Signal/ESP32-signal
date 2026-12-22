@@ -19,7 +19,7 @@ int main() {
   };
   assert(!encode(f,p));
   f.source = 1; f.next = 2; f.boot = 0x01020304; f.sequence = 0x7e7d; f.turn = UINT32_MAX;
-  for (unsigned type = 1; type <= 20; ++type) {
+  for (unsigned type = 1; type <= unsigned(Message::STATE_SNAPSHOT); ++type) {
     f.type = Message(type);
     for (unsigned n = 0; n <= maxPayload; ++n) {
       f.length = n;

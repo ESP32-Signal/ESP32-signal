@@ -5,7 +5,7 @@ namespace rail {
 namespace {
 constexpr uint8_t flag = 0x7e, escapeByte = 0x7d;
 bool valid(const Frame& f) {
-  return f.type >= Message::HELLO && f.type <= Message::FAULT_STATUS &&
+  return f.type >= Message::HELLO && f.type <= Message::STATE_SNAPSHOT &&
          f.source && f.source != broadcast && f.destination && f.destination != f.source &&
          f.next && f.next != broadcast && f.next != f.source && f.boot && f.length <= maxPayload;
 }

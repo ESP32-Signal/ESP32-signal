@@ -32,6 +32,7 @@ void PointController::poll(Millis now, Interlock guard) {
 }
 
 bool PointController::request(P target, Millis now, Interlock guard) {
+  if (reserved_ || manualLock_) return false;
   poll(now, guard);
   if (!number_ || number_ > 3 || !travel_ || guard.locked || guard.conflict || guard.fault ||
       detector_.read() != SectionState::FREE ||

@@ -3,7 +3,7 @@
 
 namespace rail {
 constexpr Address broadcast = 255;
-constexpr uint8_t protocolVersion = 2, maxPayload = 48;
+constexpr uint8_t protocolVersion = 3, maxPayload = 48;
 constexpr uint8_t headerSize = 18, maxRaw = headerSize + maxPayload + 2;
 constexpr uint8_t maxWire = 2 * maxRaw + 2;
 
@@ -11,7 +11,9 @@ enum class Message : uint8_t {
   HELLO = 1, HEARTBEAT, TOKEN, MODULE_STATUS, AXLE_COUNTER_STATUS, AXLE_EVENT,
   SECTION_STATUS, DIRECTION_REQUEST, DIRECTION_PREPARE, DIRECTION_ACK,
   DIRECTION_COMMIT, DIRECTION_STATUS, DIRECTION_CANCEL, ROUTE_REQUEST,
-  ROUTE_STATUS, ROUTE_RELEASE, SIGNAL_COMMAND, SIGNAL_STATUS, POINT_STATUS, FAULT_STATUS
+  ROUTE_STATUS, ROUTE_RELEASE, SIGNAL_COMMAND, SIGNAL_STATUS, POINT_STATUS, FAULT_STATUS,
+  POINT_TOGGLE_REQUEST, POINT_LOCK_REQUEST, POINT_UNLOCK_REQUEST, SIGNAL_STOP_REQUEST,
+  STATE_SNAPSHOT
 };
 struct Frame {
   Message type = Message::HEARTBEAT;

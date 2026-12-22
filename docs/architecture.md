@@ -110,3 +110,24 @@ view liefert Zustand, Bilanz und Fehlercode für eine Abschnitts-ID.
 Die Entscheidungslogik steht in sections.cpp, das Drahtformat in
 section_frame.cpp. Der Standardstart bleibt bis zur vollständigen
 Gerätekonfiguration gesperrt. Die Integration läuft im nativen Test.
+
+## Phase 5 · Streckenerlaubnis
+
+[DirectionManager](direction-management.md) verwendet SectionManager und
+BusManager im selben Pollzyklus. Das konfigurierte Ende A koordiniert
+Versionswechsel. Die Fahrtentscheidung und die Verwaltung bestehender
+Streckenansprüche gehören zur Fahrstraßenlogik in Phase 6.
+
+## Phase 6 · Fahrstraßen
+
+Der [RouteManager](route-management.md) verbindet Pult, Richtung,
+Abschnittsdaten, Weichen und die beiden lokalen Signale des X8.
+Er meldet den Streckenanspruch an DirectionManager. RouteStore trennt
+die Sicherung der Verriegelung vom Lebenszyklus einer Freigabe.
+
+## Physisches Gleisbildstellpult
+
+[CONTROL_PANEL](control-panel.md) ergänzt die Pultrolle DISPATCHER.
+PanelIO kapselt die Erweiterungsbaugruppen. Der Bahnhof prüft alle
+Anträge und liefert Zustände für die lokale Ausleuchtung. Die
+Sieben-Knoten-Simulation verwendet dieselbe Bedienlogik wie bench_panel.
