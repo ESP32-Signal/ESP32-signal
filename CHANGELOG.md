@@ -1,5 +1,10 @@
 # Änderungen
 
+## RS-485 als einzige Firmware
+
+- Alte Funkfirmware, Kabelpaarung, Weichen-Weboberfläche und OLED-Treiber entfernt.
+- Die serielle Diagnose bleibt im Standardziel rail verfügbar.
+
 ## Gleisbildstellpult
 
 - CONTROL_PANEL mit Zweitastenbedienung, Gruppenfunktionen und lokaler LED-Ausleuchtung.
@@ -44,8 +49,7 @@
 
 ## Phase 1 – Projektgrundlage
 
-- Gemeinsames PlatformIO-Ziel rail als Standard hinzugefügt. Die bisherigen
-  Ziele block und bahnhof bleiben separat baubar.
+- Gemeinsames PlatformIO-Ziel rail als Standard hinzugefügt.
 - Zustände, versionierte lokale Konfiguration, Startprüfung und abstrakte
   Hardwarezugriffe eingeführt.
 - Native Simulation, Regressionstests und deutsche Architekturunterlagen

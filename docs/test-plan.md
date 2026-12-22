@@ -1,12 +1,12 @@
 # Testplan
 
-Phase 1 mit `make check` ausführen. Die vier alten Programme testen nur die
-Bestandsfirmware. foundation prüft Startzustand, fehlenden Speicher, drei
+Die neun Hosttests mit `make check` ausführen. console prüft die serielle
+Eingabe und Zeitsteuerung. foundation prüft Startzustand, fehlenden Speicher, drei
 Rollen, Version, Adressen, Grenzen, Teilnehmerzahl, Abschnitte, Zeitparameter,
 Profiltrennung, doppelte Pins, Weichenanforderungen, Konfliktsymmetrie,
 Zeitüberlauf, simulierte Ausgänge, Eingänge und Byteübertragung.
 
-Alle ESP32-Ziele mit `pio run -e rail -e block -e bahnhof` kompilieren.
+Alle ESP32-Ziele mit `pio run -e rail -e bench_x2 -e bench_x8 -e bench_bus -e bench_panel` kompilieren.
 Ein Build umfasst keinen Upload und keine elektrische Prüfung.
 
 ## Geplante Prüfungen
@@ -31,7 +31,7 @@ Prellen, Rückzug, fehlende Überlappung, blockierte Kontakte, Neustart,
 Zustandssprünge, Zeitüberlauf, Gleisanzeige, Verschubphasen, Relaisreihenfolge,
 Freigabeablauf, Sperrzeit, Richtungswiderspruch, Stellzeit, Endlagenverlust,
 Detektorzustände und Pultanträge. Ein GPIO-Modell liest die MAX7219-Wörter
-am simulierten Takt mit. Es prüft auch die ungenutzten Tasten- und OLED-Pins.
+am simulierten Takt mit. Es prüft auch die im Prüfstand ungenutzten Tasten- und I²C-Pins.
 
 ## Ausstehender Prüfstandtest
 

@@ -13,6 +13,6 @@
   der Abschnittseigentümer, netzweite Prüfung und Zeiten der Richtungsabstimmung.
   Kapazitäten und Zuordnung eines Moduls zu genau einer Strecke prüfen.
 - Zuordnung der frei gewordenen GPIOs, reale Stellpultbaugruppen und Busanschlüsse.
-  Die Tasten des alten Bahnhofs und beide OLED-Anschlüsse entfallen.
+  GPIO21 und GPIO22 sind am X8 für den MCP23017 vorgesehen.
 - Mindestabfallzeit der Blockrelais und Nachweis der physischen Verriegelung.
   Bei Bedarf Darstellung mehrstelliger Gleisnummern festlegen.

@@ -1,16 +1,9 @@
-# Architektur und Ausgangszustand
+# Architektur der RS-485-Firmware
 
-Vor Beginn war der Arbeitsbaum bei 9d123cb sauber. PlatformIO baut Arduino für
-esp32dev mit den Rollen block und bahnhof. main.cpp verbindet ESP-NOW,
-Paarung per Kabel, OLED, Achssensor und Bahnhofsbedienung mit Webkonfiguration.
-GPIO.md beschreibt X2 und X8, zwei verkettete Matrizen am Bahnhof und vier
-Weichen. Vier eigenständige C++-Tests prüfen Achsen, Bahnhof, Matrix und
-Protokoll. Die [alte Beschreibung](legacy.md) gilt nur für diese Firmware.
-
-Die neue gemeinsame Firmware liegt unter src/rail. Getrennte Quellfilter
-verhindern, dass alte Pinbelegungen, Rückblock-Nullstellung oder Funklogik
-aktiv werden. Die bisherige Entprellung mit unsigned Zeitdifferenzen und die
-Ziffernmuster aus matrix.cpp dienen als Vorlage für Phase 2.
+Die gemeinsame ESP32-Firmware liegt unter `src/rail`. Das Standardziel
+`rail` und die vier Prüfstandziele verwenden dieselben Komponenten.
+Die Kommunikation läuft über [RS-485](rs485-protocol.md). Die serielle
+Diagnose auf UART0 ist vom Anlagenbus auf UART2 getrennt.
 
 ## Phase 1
 

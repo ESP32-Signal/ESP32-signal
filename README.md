@@ -15,26 +15,41 @@ Die Simulation mit fünf bis sieben Teilnehmern läuft über `make check`.
 | Befehl | Ergebnis |
 | --- | --- |
 | `make check` | Native Tests mit GNU Make und einem C++14-Compiler |
-| `pio run` | Neues Standardziel rail für ESP32 mit Arduino |
+| `pio run` | Standardziel rail für ESP32 mit Arduino |
 | `pio run -e bench_panel` | Stellpultprüfstand mit seriellen Tastenmasken und LED-Ausgabe |
 | `pio run -e bench_bus` | RS-485-Prüfprogramm, Adresse und Pins zunächst gesperrt |
 | `pio run -e bench_x2 -e bench_x8` | Lokale Prüfstandziele für die vorhandenen Platinen |
-| `pio run -e block -e bahnhof` | Bisherige ESP-NOW-Firmware |
 
 Das Standardziel rail meldet bei 115200 Baud `event=startup error=8 locked=1 outputs=disabled`.
 Es fehlt bewusst ein Gerätespeicher mit geprüfter Konfiguration. Die Firmware
 initialisiert keine Anlagenanschlüsse. Elektrische Ausgangszustände beim
-Booten sind damit nicht garantiert. Die Altziele haben eine andere Belegung
-und dürfen nicht für die neue Verdrahtung verwendet werden.
+Booten sind damit nicht garantiert.
 
-Die optionalen Prüfstandziele setzen alle Signalrelais auf Halt und protokollieren
+Die Prüfstandziele `bench_x2` und `bench_x8` setzen alle Signalrelais auf Halt und protokollieren
 Achsen seriell. Das X8 löscht zusätzlich beide Matrizen. Vor Verwendung
 die [geänderte Belegung](GPIO.md) und den [Testplan](docs/test-plan.md)
 prüfen. Keine Freigabe und keine Weichenbewegung im Prüfstandprogramm.
 
+## Serielle Diagnose
+
+Für `rail` den Monitor mit `pio device monitor -b 115200` öffnen. Befehle
+mit Enter abschicken (CR, LF oder CRLF). Nach einem Reset erscheint die
+Neustartursache. Die Diagnosebefehle lesen Zustände aus.
+
+| Befehl | Ausgabe |
+| --- | --- |
+| `help`, `status` | Befehle und Modulstatus |
+| `resetreason` | Letzte Neustartursache, etwa `brownout` oder `power_on` |
+| `heap`, `uptime` | Laufzeit in ms, freier und minimaler freier Heap in Byte |
+| `log debug`, `log off` | Zusätzliche Ausgabe alle fünf Sekunden ein- oder ausschalten |
+| `gpio`, `axle`, `bus`, `signals`, `routes`, `points` | Bei gesperrtem Start meldet die Konsole `unavailable`. |
+
+Die Prüfstandziele behalten ihre eigenen seriellen Formate. Kein Modul benötigt ein OLED.
+GPIO21 und GPIO22 bleiben beim neuen X8 für den MCP23017 vorgesehen.
+
 ## Dokumentation
 
-- [Ausgangszustand und Architektur](docs/architecture.md)
+- [Architektur der RS-485-Firmware](docs/architecture.md)
 - [Konfiguration](docs/configuration.md), [Hardware](docs/hardware.md) und [Verdrahtung](docs/wiring.md)
 - [Achszählung](docs/axle-counter.md) und [RS-485](docs/rs485-protocol.md)
 - [Streckenerlaubnis](docs/direction-management.md) und [Fahrstraßen](docs/route-management.md)
