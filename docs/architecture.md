@@ -37,3 +37,48 @@ Zwischen zwei Einfahrmodulen liegen null oder mehrere Blockposten.
 Alle Module teilen einen Bus. Ein späterer Nachrichtenverteiler trennt
 Senderecht, Abschnittsmeldungen und betriebliche Erlaubnis. Die Bedienung
 nutzt dieselben geprüften Befehle wie die spätere serielle Diagnose.
+
+## Phase 2 · lokale Steuerungen
+
+Die Prüfstandziele verwenden bench.cpp. Sie arbeiten unabhängig vom
+betrieblichen Startpfad. Sie laden ausschließlich die festen Teilprofile
+für den lokalen Test. Die weiteren Steuerungen sind als C++-Komponenten
+mit zyklischem poll-Aufruf implementiert. Die Anbindung an echte
+Freigabedaten folgt mit Bus, Abschnittsverwaltung und Fahrstraßen.
+
+BlockSignals verlangt aktuelle Richtung, aktuelle Freimeldung und einen
+unbeanspruchten Abschnitt. Bei widersprüchlichen Richtungen bleiben beide
+Relais aus. Zwischen Abschalten und Einschalten liegt eine konfigurierbare
+Sperrzeit. Null sperrt jede Freigabe. MainSignal nimmt bei Ablauf der
+Freigabe Gelb vor Grün zurück und löscht die Anzeige. Eine fehlgeschlagene
+Ausgabe sperrt die Steuerung. Der Treiber kennt keine Relaisrückmeldung.
+
+Bei Verschub bleibt Rot an. Ab Beginn der Freigabe wechselt die Matrix
+alle 1000 ms zwischen Gleis und Kreuzen. Die Bildtransformation spiegelt
+zuerst horizontal und dreht danach im Uhrzeigersinn.
+
+```mermaid
+stateDiagram-v2
+  [*] --> UNKNOWN
+  UNKNOWN --> STRAIGHT: Gerade bestätigt
+  UNKNOWN --> DIVERGING: Abzweig bestätigt
+  STRAIGHT --> MOVING: geprüfter Stellauftrag
+  DIVERGING --> MOVING: geprüfter Stellauftrag
+  MOVING --> STRAIGHT: Ziel erreicht
+  MOVING --> DIVERGING: Ziel erreicht
+  MOVING --> FAULT: Timeout oder Sperre
+  STRAIGHT --> FAULT: Endlage verloren
+  DIVERGING --> FAULT: Endlage verloren
+```
+
+Der Aufrufer muss Endlagen und Freimeldung zyklisch prüfen. Erwartete
+Belegung bei stehender Weiche verändert die Endlage nicht. Eine Störung
+bleibt gespeichert. Die spätere Fahrstraßenverwaltung ist für die
+Verriegelung und Rücknahme aller betroffenen Freigaben verantwortlich.
+
+## Fahrdienstleiter
+
+DISPATCHER ist ein eigener Busteilnehmer ohne lokale Anlagensteuerung.
+dispatcher.h erzeugt Anträge für ein zugeordnetes Bahnhofsende. Das
+Bahnhofsmodul bleibt für die betriebliche Prüfung und Ausführung zuständig.
+Der Ausfall des Pults darf keine Verriegelung lösen.

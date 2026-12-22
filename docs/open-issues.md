@@ -1,8 +1,8 @@
-# Offene Entscheidungen nach Phase 1
+# Offene Entscheidungen nach Phase 2
 
-- Exakte vier- und achtkanalige Relaisplatinen, Pegel, Bootzustände, nutzbare
+- Separate Einfahrplatine, Pult und vierkanaliger Blocknachfolger, Pegel, Bootzustände, nutzbare
   GPIOs und gegebenenfalls MCP23017. Die lokale Bereichsprüfung erkennt
-  keine boardspezifisch reservierten Pins. Kein Profil ist freigegeben.
+  keine boardspezifisch reservierten Pins. X2 und X8 sind als lokale Prüfstandprofile hinterlegt.
 - Weichenantrieb, unabhängige Sperre, Detektortechnik und Unterscheidung von
   Belegung und Leitungsfehler. Stellzeit am Prüfstand ermitteln.
 - Kontaktgeometrie auf beiden Spurweiten, Entprellung und Passagezeiten,
@@ -12,3 +12,7 @@
 - Busdimensionierung, Datenalter, Tokenregeneration, verbindliche Zuordnung
   der Abschnittseigentümer, netzweite Prüfung und parallele Richtungsanträge.
   Kapazitäten und Zuordnung eines Moduls zu genau einer Strecke prüfen.
+- Zuordnung der frei gewordenen GPIOs, Pultbedienung und Busanschlüsse.
+  Die Tasten des alten Bahnhofs und beide OLED-Anschlüsse entfallen.
+- Mindestabfallzeit der Blockrelais und Nachweis der physischen Verriegelung.
+  Bei Bedarf Darstellung mehrstelliger Gleisnummern festlegen.

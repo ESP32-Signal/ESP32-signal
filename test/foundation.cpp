@@ -21,6 +21,7 @@ Config fixture(ModuleType role) {
   c.passage = 500;
   c.freshness = 1000;
   c.travel = 2000;
+  c.relayRelease = 50;
   if (role == ModuleType::STATION) {
     c.adjacent[0] = {1, SectionType::SHUNTING_SECTION, 2, 1};
     c.pointCount = c.routeCount = 1;
@@ -76,9 +77,10 @@ int main() {
   auto& h = c.hardware;
   h.mode = Mode::DEVICE;
   assert(validate(c, Mode::DEVICE) == Error::PROFILE);
-  int8_t channel = 0;
+  int8_t channel = 34;
   for (auto pin : {&h.rx, &h.axle[0], &h.axle[1]})
     *pin = {channel++, Level::HIGH_ACTIVE, Startup::UNSET};
+  channel = 12;
   for (auto pin : {&h.tx, &h.enable, &h.relay[0], &h.relay[1], &h.relay[2], &h.relay[3]})
     *pin = {channel++, Level::HIGH_ACTIVE, Startup::INACTIVE};
   assert(validate(c, Mode::DEVICE) == Error::OK);

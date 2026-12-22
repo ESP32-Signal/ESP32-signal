@@ -2,7 +2,7 @@
 #include "types.h"
 
 namespace rail {
-constexpr uint16_t schema = 1;
+constexpr uint16_t schema = 2;
 constexpr unsigned maxPeers = 32, maxRoutes = 16, maxPoints = 3;
 
 enum class Level : uint8_t { UNSET, LOW_ACTIVE, HIGH_ACTIVE };
@@ -12,6 +12,12 @@ struct Pin {
   Level active = Level::UNSET;
   Startup startup = Startup::UNSET;
 };
+inline bool usablePin(const Pin& pin, Startup mode) {
+  int n = pin.gpio;
+  return n >= 0 && n < (mode == Startup::UNSET ? 40 : 34) &&
+         (n < 6 || n > 11) && n != 20 && n != 24 && (n < 28 || n > 31) &&
+         pin.startup == mode && (pin.active == Level::LOW_ACTIVE || pin.active == Level::HIGH_ACTIVE);
+}
 struct HardwareProfile {
   Id id = 0;
   Mode mode = Mode::DEVICE;
@@ -40,6 +46,7 @@ struct Config {
   Address address = 0;
   ModuleType role = ModuleType::BLOCK_POST;
   Id line = 0, station = 0, stationEnd = 0, counter = 0;
+  Address controlledStation = 0;
   Address ends[2] = {};
   Section adjacent[2];
   Id pointSections[maxPoints] = {};
@@ -48,7 +55,7 @@ struct Config {
   uint32_t baud = 19200;
   uint8_t peerCount = 0;
   Address peers[maxPeers] = {};
-  Millis debounce = 0, passage = 0, freshness = 0, travel = 0;
+  Millis debounce = 0, passage = 0, freshness = 0, travel = 0, relayRelease = 0;
   HardwareProfile hardware;
 };
 

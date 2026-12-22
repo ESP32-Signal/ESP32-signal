@@ -1,4 +1,5 @@
 #include "rail_config.h"
+#include "profiles.h"
 
 namespace rail {
 namespace {
@@ -17,18 +18,26 @@ bool validProfile(const Config& c, Mode mode) {
   // Direct GPIO profiles only. Board-specific approval is still required.
   bool used[40] = {};
   auto pin = [&](const Pin& p, Startup startup) {
-    int n = p.gpio;
-    if (n < 0 || n >= 40 || used[n] || p.startup != startup ||
-        p.active == Level::UNSET || p.active > Level::HIGH_ACTIVE ||
-        (startup != Startup::UNSET && n >= 34)) return false;
-    used[n] = true;
+    if (!usablePin(p,startup) || used[p.gpio]) return false;
+    used[p.gpio] = true;
     return true;
   };
   if (!pin(h.rx, Startup::UNSET) || !pin(h.tx, Startup::INACTIVE) ||
-      !pin(h.enable, Startup::INACTIVE) || !pin(h.axle[0], Startup::UNSET) ||
+      !pin(h.enable, Startup::INACTIVE)) return false;
+  if (c.role == ModuleType::DISPATCHER) {
+    for (const auto& relay : h.relay) if (relay.gpio != -1) return false;
+    return h.axle[0].gpio == -1 && h.axle[1].gpio == -1 && h.data.gpio == -1 &&
+           h.clock.gpio == -1 && h.select.gpio == -1;
+  }
+  if (!pin(h.axle[0], Startup::UNSET) ||
       !pin(h.axle[1], Startup::UNSET)) return false;
-  for (unsigned i = 0; i < (c.role == ModuleType::STATION ? 8u : 4u); ++i) {
+  if ((h.id == relayX2 && c.role != ModuleType::BLOCK_POST) ||
+      (h.id == relayX8 && c.role != ModuleType::STATION)) return false;
+  unsigned channels = c.role == ModuleType::STATION ? 8 : (h.id == relayX2 ? 2 : 4);
+  for (unsigned i = 0; i < channels; ++i) {
     bool drive = i >= 2 && i < 2u + c.pointCount;
+    if (c.role == ModuleType::STATION && i >= 2 && i <= 4 &&
+        h.relay[i].startup == Startup::ISOLATED) drive = true;
     if (!pin(h.relay[i], drive ? Startup::ISOLATED : Startup::INACTIVE)) return false;
   }
   for (unsigned i = 0; i < c.pointCount; ++i) {
@@ -37,7 +46,8 @@ bool validProfile(const Config& c, Mode mode) {
         !pin(a.free, Startup::UNSET)) return false;
   }
   return c.role == ModuleType::BLOCK_POST ||
-         (pin(h.data, Startup::INACTIVE) && pin(h.clock, Startup::INACTIVE) &&
+         (h.data.active == Level::HIGH_ACTIVE && h.clock.active == Level::HIGH_ACTIVE &&
+          h.select.active == Level::HIGH_ACTIVE && pin(h.data, Startup::INACTIVE) && pin(h.clock, Startup::INACTIVE) &&
           pin(h.select, Startup::INACTIVE));
 }
 
@@ -45,7 +55,7 @@ bool validRoutes(const Config& c) {
   for (unsigned i = 0; i < c.routeCount; ++i) {
     const auto& r = c.routes[i];
     bool shunt = r.type == RouteType::SHUNTING_ENTRY || r.type == RouteType::SHUNTING_EXIT;
-    if (!r.id || !r.track || r.type > RouteType::SHUNTING_EXIT ||
+    if (!r.id || !r.track || r.track > 9 || r.type > RouteType::SHUNTING_EXIT ||
         (shunt ? r.aspect != Aspect::SHUNTING :
           (r.aspect != Aspect::FREI && r.aspect != Aspect::FREI_REDUCED)) ||
         r.shuntingSection != c.adjacent[0].id || (!shunt && !r.lineBlock) ||
@@ -69,7 +79,8 @@ Error validate(const Config& c, Mode runtime) {
   if (c.version != schema) return Error::VERSION;
   bool station = c.role == ModuleType::STATION;
   bool block = c.role == ModuleType::BLOCK_POST;
-  if (!c.line || !c.counter || c.role > ModuleType::STATION ||
+  bool desk = c.role == ModuleType::DISPATCHER;
+  if (!c.line || (!desk && !c.counter) || c.role > ModuleType::DISPATCHER ||
       (!block && (!c.station || !c.stationEnd))) return Error::IDENTITY;
   if (!c.baud || c.peerCount > maxPeers) return Error::BUS;
   for (unsigned i = 0; i < c.peerCount; ++i) {
@@ -80,7 +91,15 @@ Error validate(const Config& c, Mode runtime) {
   if (!member(c,c.address) || !member(c,c.ends[0]) || !member(c,c.ends[1]) ||
       c.ends[0] == c.ends[1] ||
       station != (c.address == c.ends[0] || c.address == c.ends[1])) return Error::TOPOLOGY;
-  if (!c.debounce || c.passage <= c.debounce || !c.freshness ||
+  if (desk) {
+    if (c.counter || c.routeCount || c.pointCount || c.adjacent[0].id || c.adjacent[1].id ||
+        (c.controlledStation != c.ends[0] && c.controlledStation != c.ends[1]))
+      return Error::TOPOLOGY;
+    if (!c.freshness) return Error::TIMING;
+    return validProfile(c,runtime) ? Error::OK : Error::PROFILE;
+  }
+  if (c.controlledStation) return Error::TOPOLOGY;
+  if ((block && !c.relayRelease) || !c.debounce || c.passage <= c.debounce || !c.freshness ||
       (c.pointCount && !c.travel)) return Error::TIMING;
   if (c.pointCount > maxPoints || c.routeCount > maxRoutes ||
       (!station && (c.pointCount || c.routeCount))) return Error::ROUTE;

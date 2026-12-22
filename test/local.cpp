@@ -1,0 +1,261 @@
+#include "axle.h"
+#include "device.h"
+#include "dispatcher.h"
+#include "point.h"
+#include "profiles.h"
+#include "signals.h"
+#include "simulation.h"
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <initializer_list>
+
+using namespace rail;
+constexpr Sample on = Sample::ACTIVE, off = Sample::INACTIVE;
+struct Passage {
+  Millis now = UINT32_MAX-20;
+  AxleCounter counter{12,5,100};
+  void sample(int zone) { counter.poll(zone&1 ? on : off, zone&2 ? on : off, now); }
+  void step(int zone) { ++now; sample(zone); now += 5; sample(zone); }
+  void run(std::initializer_list<int> zones) { for (int zone : zones) step(zone); }
+};
+
+void axleTests() {
+  Passage p;
+  const auto& s = p.counter.snapshot();
+  assert(!s.valid);
+  p.step(0);
+  assert(s.valid && !s.partial);
+  p.sample(1);
+  assert(s.partial);
+  ++p.now; p.sample(0);
+  p.run({1,3,2});
+  assert(s.partial && !s.event);
+  p.step(0);
+  assert(!s.partial && s.event == 1 && s.towardB == 1);
+  p.run({0,0,2,3,1,0,1,3,2,0});
+  assert(s.towardA == 1 && s.towardB == 2 && s.event == 3);
+  p.run({1,3,2,3,1,0,2,3,2,0});
+  assert(s.valid && !s.partial && s.event == 3);
+  p.run({1,3,1,3,2,0});
+  assert(s.event == 4 && s.towardB == 3);
+  p.step(1);
+  p.now += 100; p.sample(1);
+  assert(p.counter.fault() == AxleFault::TIMEOUT && !s.valid);
+  p.step(0);
+  assert(!s.valid && s.partial);
+  Passage missing;
+  missing.run({0,1,0});
+  assert(missing.counter.fault() == AxleFault::INCOMPLETE);
+  Passage jump, simultaneous, reboot, invalid;
+  jump.run({0,1,2});
+  simultaneous.run({0,3});
+  reboot.run({1,0});
+  invalid.counter.poll(Sample::UNKNOWN,off,1);
+  assert(jump.counter.fault() == AxleFault::SEQUENCE);
+  assert(simultaneous.counter.fault() == AxleFault::SEQUENCE);
+  assert(reboot.counter.fault() == AxleFault::START_OCCUPIED);
+  assert(invalid.counter.fault() == AxleFault::INVALID_INPUT);
+}
+
+struct Monitor : RelayDriver {
+  bool block = false, first = false, second = false, failFirst = false;
+  bool setRelay(uint8_t n, bool value) override {
+    assert(n == 1 || n == 2);
+    if (failFirst && n == 1 && value) return false;
+    (n == 1 ? first : second) = value;
+    assert(block ? !(first && second) : (!second || first));
+    return true;
+  }
+};
+
+void signalTests() {
+  Monitor r;
+  Simulation m;
+  MainSignal signal(r,m,HardwareProfile{});
+  Millis start = UINT32_MAX-500;
+  Permission good{true,start,5000};
+  Bitmap blank;
+  signal.poll(Aspect::FREI,1,{},start);
+  assert(!r.first && !r.second);
+  signal.poll(Aspect::FREI,1,good,start);
+  assert(r.first && !r.second && m.image.rows[0] == 24);
+  signal.poll(Aspect::FREI_REDUCED,2,good,start);
+  assert(r.first && r.second && m.image.rows[2] == 6);
+  signal.poll(Aspect::SHUNTING,3,good,start);
+  assert(!r.first && !r.second);
+  Bitmap number = m.image;
+  signal.poll(Aspect::SHUNTING,3,good,start+999);
+  assert(!memcmp(&number,&m.image,8));
+  signal.poll(Aspect::SHUNTING,3,good,start+1000);
+  const uint8_t expected[] = {2,7,2,0,0,64,224,64};
+  assert(!memcmp(expected,m.image.rows,8));
+  signal.poll(Aspect::SHUNTING,3,good,start+2000);
+  assert(!memcmp(&number,&m.image,8));
+  signal.poll(Aspect::SHUNTING,3,good,start+5000);
+  assert(signal.aspect() == Aspect::HALT && !memcmp(&blank,&m.image,8));
+  signal.poll(Aspect::FREI,10,good,start);
+  assert(!r.first);
+  r.failFirst = true;
+  signal.poll(Aspect::FREI_REDUCED,2,good,start);
+  assert(signal.failed() && !r.second && !memcmp(&blank,&m.image,8));
+  Bitmap corner;
+  corner.rows[0] = 128;
+  assert(orient(corner,1,false).rows[0] == 1);
+  assert(orient(corner,2,true).rows[7] == 128);
+
+  Monitor b;
+  b.block = true;
+  BlockSignals block(b,10);
+  BlockRequest yes{good,good,false,SectionState::FREE}, no;
+  block.poll(yes,no,start);
+  assert(!block.active());
+  block.poll(yes,no,start+10);
+  assert(block.active() == 1);
+  block.poll(no,yes,start+11);
+  assert(!block.active());
+  block.poll(no,yes,start+21);
+  assert(block.active() == 2);
+  block.poll(yes,yes,start+22);
+  assert(!block.active());
+  BlockRequest claimed{good,good,true,SectionState::FREE};
+  block.poll(claimed,no,start+40);
+  assert(!block.active());
+  block.poll(yes,claimed,start+41);
+  assert(!block.active());
+  BlockRequest occupied{good,good,false,SectionState::OCCUPIED};
+  block.poll(occupied,no,start+42);
+  assert(!block.active());
+  block.poll(yes,no,start+50);
+  block.poll(yes,no,start+5000);
+  assert(!b.first && !b.second);
+}
+
+void pointTests() {
+  using P = PointPosition;
+  Input s,d,f;
+  DigitalDetector detector(f);
+  assert(detector.read() == SectionState::UNKNOWN);
+  f.value = Sample::FAULT;
+  assert(detector.read() == SectionState::FAULT);
+  Simulation sim;
+  RelayPointDriver driver(sim);
+  PointController point(3,driver,s,d,detector,100);
+  Interlock clear{false,false,false}, locked{true,false,false};
+  s.value = on; d.value = off;
+  for (auto v : {off,Sample::UNKNOWN,Sample::FAULT}) {
+    f.value = v;
+    assert(!point.request(P::DIVERGING,1,clear));
+  }
+  f.value = on;
+  assert(!point.request(P::DIVERGING,1,locked));
+  assert(!point.request(P::DIVERGING,1,{false,true,false}));
+  assert(!point.request(P::DIVERGING,1,{false,false,true}));
+  assert(point.request(P::DIVERGING,1,clear) && sim.relay[4]);
+  s.value = off;
+  point.poll(2,clear);
+  assert(point.position() == P::MOVING && !point.request(P::STRAIGHT,3,clear));
+  d.value = on;
+  point.poll(5,clear);
+  f.value = off;
+  point.poll(6,locked);
+  assert(point.position() == P::DIVERGING);
+  d.value = off;
+  point.poll(7,locked);
+  assert(point.fault() == PointFault::LOST_POSITION && sim.relay[4]);
+  PointController timeout(1,sim,s,d,detector,100), bad(2,sim,s,d,detector,100);
+  s.value = f.value = on;
+  assert(timeout.request(P::DIVERGING,UINT32_MAX-30,clear));
+  timeout.poll(69,clear);
+  assert(timeout.fault() == PointFault::TIMEOUT);
+  d.value = on;
+  bad.poll(0,clear);
+  assert(bad.fault() == PointFault::CONTACTS);
+}
+
+struct Pins final : Gpio {
+  bool configured[40] = {}, level[40] = {};
+  unsigned words = 0;
+  uint16_t shift = 0;
+  uint8_t registers[16] = {};
+  void input(int pin, bool pullup) override { configured[pin] = true; level[pin] = pullup; }
+  bool read(int pin) const override { return level[pin]; }
+  void output(int pin, bool high) override { configured[pin] = true; level[pin] = high; }
+  void write(int pin, bool high) override {
+    assert(configured[pin]);
+    level[pin] = high;
+    if (pin == 15 && high) shift = (shift << 1) | level[2];
+    if (pin == 16 && high) {
+      assert((shift >> 8) < 16);
+      registers[shift >> 8] = shift & 255;
+      ++words;
+    }
+  }
+};
+
+void deviceTests() {
+  Pins io;
+  auto h = stationX8();
+  const int relays[] = {32,33,25,26,27,14,12,13};
+  for (int i = 0; i < 8; ++i) assert(h.relay[i].gpio == relays[i]);
+  RelayBank bank(io,h);
+  assert(bank.beginSignals() && !io.level[32] && !io.level[33]);
+  assert(!bank.setRelay(3,true) && !bank.beginDrive(1,true,false));
+  assert(!io.configured[25] && !io.configured[26] && !io.configured[27]);
+  assert(bank.beginDrive(1,true,true) && io.level[25]);
+  ContactInput a(io,h.axle[0]);
+  assert(!a.begin(true) && a.begin(false) && a.read() == on);
+  io.level[35] = true;
+  assert(a.read() == off && h.axle[1].gpio == 36);
+  Max7219 matrix(io,h);
+  assert(matrix.begin() && io.words == 14 && io.registers[10] == 4 && io.registers[12] == 1);
+  MainSignal signal(bank,matrix,h);
+  signal.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
+  assert(io.level[32] && io.level[33] && io.registers[2] == 28);
+  signal.poll(Aspect::FREI_REDUCED,1,{},1);
+  assert(!io.level[32] && !io.level[33]);
+  for (int row = 1; row <= 8; ++row) assert(!io.registers[row]);
+  for (int pin : {4,5,18,19,21,22,39}) assert(!io.configured[pin]);
+
+  auto block = blockX2();
+  assert(block.relay[0].gpio == 16 && block.relay[1].gpio == 17);
+  assert(block.axle[0].gpio == 32 && block.axle[1].gpio == 33);
+  Pins other;
+  ContactInput b(other,block.axle[1]);
+  assert(b.begin(true) && b.read() == off);
+  block.relay[1].active = Level::LOW_ACTIVE;
+  RelayBank inverted(other,block);
+  assert(inverted.beginSignals() && other.level[17]);
+  assert(inverted.setRelay(2,true) && !other.level[17]);
+}
+
+void deskTests() {
+  Config desk;
+  desk.role = ModuleType::DISPATCHER;
+  desk.station = desk.stationEnd = desk.line = desk.hardware.id = 1;
+  desk.hardware.mode = Mode::SIMULATION;
+  desk.peerCount = desk.address = 3;
+  desk.controlledStation = desk.ends[0] = desk.peers[0] = 1;
+  desk.ends[1] = desk.peers[1] = 2;
+  desk.peers[2] = 3;
+  desk.freshness = 100;
+  OperatorRequest out;
+  using A = OperatorAction;
+  constexpr Mode sim = Mode::SIMULATION;
+  assert(makeRequest(desk,sim,A::REQUEST_ROUTE,7,out));
+  assert(out.source == 3 && out.destination == 1 && out.route == 7);
+  assert(!makeRequest(desk,sim,A::RELEASE_ROUTE,0,out) && !out.destination);
+  assert(makeRequest(desk,sim,A::REQUEST_B_TO_A,0,out));
+  assert(!makeRequest(desk,Mode::DEVICE,A::REQUEST_B_TO_A,0,out));
+  desk.controlledStation = 3;
+  assert(validate(desk,sim) == Error::TOPOLOGY);
+}
+
+int main() {
+  axleTests();
+  signalTests();
+  pointTests();
+  deviceTests();
+  deskTests();
+  puts("local ok");
+}

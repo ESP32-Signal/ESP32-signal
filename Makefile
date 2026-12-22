@@ -4,8 +4,9 @@ LEGACY := $(addprefix src/,axle_counter.cpp axle_sensor.cpp bahnhof.cpp matrix.c
 TESTS := $(addprefix $(OUT)/,axle bahnhof matrix protocol)
 
 .PHONY: check legacy
-check: legacy $(OUT)/foundation
+check: legacy $(OUT)/foundation $(OUT)/local
 	$(OUT)/foundation
+	$(OUT)/local
 
 legacy: $(TESTS)
 	@set -e; for suite in $^; do "$$suite"; done
@@ -17,3 +18,8 @@ $(OUT)/%: test/%_test.cpp $(LEGACY) $(wildcard include/*.h)
 $(OUT)/foundation: test/foundation.cpp test/simulation.h $(wildcard src/rail/*.h) src/rail/config.cpp
 	@mkdir -p $(OUT)
 	$(CXX) $(CXXFLAGS) -Werror $< src/rail/config.cpp -o $@
+
+LOCAL := $(filter-out src/rail/main.cpp src/rail/bench.cpp,$(wildcard src/rail/*.cpp))
+$(OUT)/local: test/local.cpp test/simulation.h $(wildcard src/rail/*.h) $(LOCAL)
+	@mkdir -p $(OUT)
+	$(CXX) $(CXXFLAGS) -Werror $< $(LOCAL) -o $@

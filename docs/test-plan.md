@@ -11,7 +11,7 @@ Ein Build umfasst keinen Upload und keine elektrische Prüfung.
 
 ## Geplante Prüfungen
 
-- Phase 2 prüft Prellen, Umkehr, Mehrfachachsen, Kontaktfehler, Stellzeit,
+- Phase 2 prüft in der Simulation Prellen, Umkehr, Mehrfachachsen, Kontaktfehler, Stellzeit,
   Endlagen, gegenseitigen Ausschluss beider Grünsignale und Matrixphasen.
 - Phase 3 injiziert CRC-Fehler, Verlust, Duplikate, Verspätung, Sequenzüberlauf,
   konkurrierende Tokens, Ausfälle und Wiederanmeldung.
@@ -23,3 +23,26 @@ Ein Build umfasst keinen Upload und keine elektrische Prüfung.
   Weichen und manuelle Auflösung einschließlich Neustart.
 - Phase 7 verbindet zwei Bahnhofsenden, zwei Einfahrten und mehrere
   Blockposten in einer Bussimulation. Danach getrennte Prüfstandstests.
+
+## Durchgeführt in Phase 2 · Software
+
+make check enthält zusätzlich local. Geprüft werden beide Achszählrichtungen,
+Prellen, Rückzug, fehlende Überlappung, blockierte Kontakte, Neustart,
+Zustandssprünge, Zeitüberlauf, Gleisanzeige, Verschubphasen, Relaisreihenfolge,
+Freigabeablauf, Sperrzeit, Richtungswiderspruch, Stellzeit, Endlagenverlust,
+Detektorzustände und Pultanträge. Ein GPIO-Modell liest die MAX7219-Wörter
+am simulierten Takt mit. Es prüft auch die ungenutzten Tasten- und OLED-Pins.
+
+## Ausstehender Prüfstandtest
+
+1. Antriebe unabhängig trennen, Verdrahtung gegen GPIO.md prüfen. Am X8
+   nur eine Matrix anschließen. Bootpegel und Relaisruhezustände messen.
+2. Passendes Ziel bench_x2 oder bench_x8 bauen. Nach separatem Flashen
+   serielle Ausgabe bei 115200 Baud prüfen. Beide Signalrelais müssen
+   abgefallen bleiben. Am X8 muss die Matrix dunkel bleiben.
+3. Kontakte A, beide, B, frei und die umgekehrte Reihenfolge durchlaufen.
+   Pro Passage muss seq einmal steigen. A zuerst zählt Richtung B.
+   Testwerte 5 ms Entprellung und 2000 ms Passage sind unbestätigt.
+4. Überlappung und kürzeste Impulse für beide Spurweiten messen. Serielle
+   Ausgaben können die Abtastrate begrenzen. Die zufällige Prüfstandkennung
+   ersetzt keine dauerhaft eindeutige Neustartkennung.

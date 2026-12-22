@@ -1,5 +1,36 @@
 # GPIO-Belegung
 
+## Phase 2 · gemeinsame Firmware
+
+Die Profile in [profiles.cpp](src/rail/profiles.cpp) übernehmen die vorhandenen
+Anschlüsse. Die folgende Tabelle hat für die neue Firmware Vorrang.
+
+| Funktion | Block X2 | Bahnhof X8 |
+| --- | --- | --- |
+| K1 | 16 Signal A | 32 Ausfahrt Rot/Grün |
+| K2 | 17 Signal B | 33 Ausfahrt Gelb |
+| K3, K4, K5 | fehlen | 25, 26, 27 für Weichen 1, 2, 3 |
+| K6, K7, K8 | fehlen | 14, 12, 13 Reserve |
+| Achskontakte A, B | 32, 33 mit internem Pull-up | 35, 36 mit externen 10 kΩ |
+| MAX7219 DIN, CLK, CS | entfällt | 2, 15, 16 für die lokale Ausfahrmatrix |
+| Konsole TX, RX | 1, 3 | 1, 3 |
+
+**Vor Umrüstung des X8 Verdrahtung prüfen.** K3 und K4 steuerten die Einfahrt,
+K5 steuerte Weiche 1. K5 ist jetzt für Weiche 3 vorgesehen. Die alte zweite
+Matrix muss aus der Kette entfernt werden. Die Prüfstandziele initialisieren
+nur K1 und K2. Die Antriebe müssen unabhängig gesperrt bleiben.
+
+Die Relais sind aktiv High, die Achskontakte aktiv Low. Die neue Bedienung
+sitzt auf einem eigenen RS-485-Modul. Am X8 sind die Gleistasten 4, 18, 39
+sowie die weiteren Tasten 5 und 19 nicht mehr belegt. Bei beiden Modulen
+entfällt das OLED an 21 und 22. GPIO39 ist nur Eingang, GPIO5 ein Strap-Pin.
+Die alten Paarungsleitungen sind nicht automatisch dem Bus zugeordnet.
+RS-485, Endlagen, Freimeldungen sowie Einfahr- und Pultplatine sind noch offen.
+
+## Historische Belegung für block und bahnhof
+
+Die folgenden Angaben gelten ausschließlich für die bisherigen ESP-NOW-Ziele.
+
 Jede Liste gehört zu einem Baustein. Ein GPIO hat darin genau eine Funktion.
 
 Tasten und Achszähler schließen nach Masse. High zieht ein Relais an. Die Status-LED an GPIO23 leuchtet aktiv High. Das Bahnhofsmodul schaltet die Weichen- und Signalrelais. Das Blockmodul schaltet seine Signalrelais nicht.

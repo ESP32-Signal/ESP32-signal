@@ -1,20 +1,27 @@
 # ESP32-Signalanlage für die Gartenbahn
 
 Entwicklungs- und Testsystem für 5 und 7¼ Zoll. **Keine zugelassene
-Eisenbahnsicherungstechnik.** Phase 1 stellt den gemeinsamen Firmwarekern
-für Blockposten, Einfahrsignal und Bahnhofsende bereit.
+Eisenbahnsicherungstechnik.** Phase 2 enthält die lokalen Steuerungen
+für Blockposten, Einfahrt und Bahnhofsende. Das Fahrdienstleiterpult hat eine
+eigene Rolle. Die RS-485-Übertragung ist für Phase 3 vorgesehen.
 
 | Befehl | Ergebnis |
 | --- | --- |
 | `make check` | Native Tests mit GNU Make und einem C++14-Compiler |
 | `pio run` | Neues Standardziel rail für ESP32 mit Arduino |
+| `pio run -e bench_x2 -e bench_x8` | Lokale Prüfstandziele für die vorhandenen Platinen |
 | `pio run -e block -e bahnhof` | Bisherige ESP-NOW-Firmware |
 
-Das neue Ziel meldet bei 115200 Baud `event=startup error=8 locked=1 outputs=disabled`.
+Das Standardziel rail meldet bei 115200 Baud `event=startup error=8 locked=1 outputs=disabled`.
 Es fehlt bewusst ein Gerätespeicher mit geprüfter Konfiguration. Die Firmware
 initialisiert keine Anlagenanschlüsse. Elektrische Ausgangszustände beim
 Booten sind damit nicht garantiert. Die Altziele haben eine andere Belegung
 und dürfen nicht für die neue Verdrahtung verwendet werden.
+
+Die optionalen Prüfstandziele setzen K1 und K2 auf Halt und protokollieren
+Achsen seriell. Das X8 löscht zusätzlich seine lokale Matrix. Vor Verwendung
+die [geänderte Belegung](GPIO.md) und den [Testplan](docs/test-plan.md)
+prüfen. Keine Freigabe und keine Weichenbewegung im Prüfstandprogramm.
 
 ## Dokumentation
 

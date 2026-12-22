@@ -1,3 +1,4 @@
+#ifndef RAIL_BENCH
 #include <Arduino.h>
 #include "rail_config.h"
 
@@ -18,3 +19,4 @@ void setup() {
 }
 
 void loop() { yield(); }
+#endif
