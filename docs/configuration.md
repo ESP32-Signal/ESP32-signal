@@ -1,4 +1,4 @@
-# Konfiguration v2
+# Konfiguration v3
 
 Ein Config-Datensatz beschreibt ein Modul einer Strecke. Die Testfunktion
 fixture in test/foundation.cpp zeigt die drei Anlagenrollen. Ihre Zahlen dienen nur
@@ -41,3 +41,21 @@ Die unvollständigen Prüfstandprofile sind keine Betriebskonfigurationen.
 
 Die Matrix unterstützt die Gleise 1 bis 9. Mehrstellige Gleisnummern lehnt
 die Prüfung ab. Die Abfallzeit muss am verwendeten Relais ermittelt werden.
+
+## Version 3 und Busprüfung
+
+busGuard ist die Schutzzeit in ms (1–1000, Vorgabe 5). Die Baudrate muss
+zwischen 1200 und 1000000 liegen. freshness muss größer als Teilnehmerzahl
+mal Zeitfenster und kleiner als 2³¹ ms sein. Alle Module benötigen dieselbe
+Reihenfolge der Busadressen. Die Buspins verwenden HIGH_ACTIVE, RX hat
+Startup::UNSET, TX und DE haben Startup::INACTIVE.
+
+Das Ziel bench_bus hat absichtlich Adresse 0 und unbestimmte GPIOs.
+Für einen isolierten Busprüfstand in platformio.ini je Gerät RAIL_ADDRESS,
+RAIL_ROLE (0 Block, 1 Einfahrt, 2 Bahnhof, 3 Pult), RAIL_RX, RAIL_TX und
+RAIL_DE nach geprüfter Verdrahtung setzen. RAIL_RING ist die identische
+kommagetrennte Adressliste. RAIL_BAUD und RAIL_FRESHNESS geben Baudrate und
+Datenalter in ms an. GPIO1 und 3 sind für die Diagnose reserviert. Keine
+Anlagenausgänge anschließen. Das reine Busprogramm prüft keine Überschneidung
+mit nicht verwendeten Anlagenanschlüssen. Bei gültigem Start wird NVS für
+die Neustartkennung beschrieben.

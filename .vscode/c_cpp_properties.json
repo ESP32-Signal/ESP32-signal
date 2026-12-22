@@ -10,6 +10,7 @@
             "includePath": [
                 "/home/tom/Dokumente/Entwicklung/ESP32-signal/include",
                 "/home/tom/Dokumente/Entwicklung/ESP32-signal/src",
+                "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/Preferences/src",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/newlib/platform_include",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/freertos/include",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/freertos/include/esp_additions/freertos",
@@ -224,7 +225,6 @@
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/Insights/src",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/NetBIOS/src",
-                "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/Preferences/src",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/RainMaker/src",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/SD/src",
                 "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/SD_MMC/src",
@@ -246,6 +246,7 @@
                 "path": [
                     "/home/tom/Dokumente/Entwicklung/ESP32-signal/include",
                     "/home/tom/Dokumente/Entwicklung/ESP32-signal/src",
+                    "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/Preferences/src",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/newlib/platform_include",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/freertos/include",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/tools/sdk/esp32/include/freertos/include/esp_additions/freertos",
@@ -460,7 +461,6 @@
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/Insights/src",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/LittleFS/src",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/NetBIOS/src",
-                    "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/Preferences/src",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/RainMaker/src",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/SD/src",
                     "/home/tom/.platformio/packages/framework-arduinoespressif32/libraries/SD_MMC/src",

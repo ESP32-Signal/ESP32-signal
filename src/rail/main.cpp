@@ -1,4 +1,4 @@
-#ifndef RAIL_BENCH
+#if !defined(RAIL_BENCH) && !defined(RAIL_BUS_BENCH)
 #include <Arduino.h>
 #include "rail_config.h"
 

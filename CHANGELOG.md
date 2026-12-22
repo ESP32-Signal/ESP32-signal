@@ -1,5 +1,12 @@
 # Änderungen
 
+## Phase 3 – RS-485
+
+- Versionierten Rahmen, CRC-16, Tokenübergabe und Teilnehmerüberwachung ergänzt.
+- Pultbefehle, Empfängerbezug und Ablaufzeiten für Signalbefehle umgesetzt.
+- Konfiguration auf Version 3 angehoben. ESP32-Busprüfprogramm und native
+  Vierknoten-Simulation mit Fehlerfällen hinzugefügt.
+
 ## Phase 2 – Lokale Steuerungen
 
 - X2- und X8-Prüfstandprofile, Relais, MAX7219, Achszähler, digitale

@@ -22,7 +22,8 @@ bool validProfile(const Config& c, Mode mode) {
     used[p.gpio] = true;
     return true;
   };
-  if (!pin(h.rx, Startup::UNSET) || !pin(h.tx, Startup::INACTIVE) ||
+  if (h.rx.active != Level::HIGH_ACTIVE || h.tx.active != Level::HIGH_ACTIVE ||
+      h.enable.active != Level::HIGH_ACTIVE || !pin(h.rx, Startup::UNSET) || !pin(h.tx, Startup::INACTIVE) ||
       !pin(h.enable, Startup::INACTIVE)) return false;
   if (c.role == ModuleType::DISPATCHER) {
     for (const auto& relay : h.relay) if (relay.gpio != -1) return false;
@@ -82,7 +83,9 @@ Error validate(const Config& c, Mode runtime) {
   bool desk = c.role == ModuleType::DISPATCHER;
   if (!c.line || (!desk && !c.counter) || c.role > ModuleType::DISPATCHER ||
       (!block && (!c.station || !c.stationEnd))) return Error::IDENTITY;
-  if (!c.baud || c.peerCount > maxPeers) return Error::BUS;
+  if (!tokenSlot(c) || c.peerCount > maxPeers) return Error::BUS;
+  if (c.freshness <= c.peerCount*tokenSlot(c) || c.freshness >= 0x80000000u)
+    return Error::TIMING;
   for (unsigned i = 0; i < c.peerCount; ++i) {
     if (!c.peers[i] || c.peers[i] == 255) return Error::BUS;
     for (unsigned j = 0; j < i; ++j)

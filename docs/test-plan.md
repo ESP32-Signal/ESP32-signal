@@ -46,3 +46,21 @@ am simulierten Takt mit. Es prüft auch die ungenutzten Tasten- und OLED-Pins.
 4. Überlappung und kürzeste Impulse für beide Spurweiten messen. Serielle
    Ausgaben können die Abtastrate begrenzen. Die zufällige Prüfstandkennung
    ersetzt keine dauerhaft eindeutige Neustartkennung.
+
+## Phase 3 · Software und ausstehende Leitungsprüfung
+
+make check führt frame und bus aus. Der Codec-Test prüft alle 20 Typcodes
+mit 0 bis 48 Nutzbytes auf Rahmenebene, Escaping, Überlänge, CRC und
+Resynchronisation. Die Vierknoten-Simulation tickt in 1-ms-Schritten
+mit 19200 Baud und zehn Leitungsbits pro Byte. Sie prüft Ringreihenfolge,
+Kaltstart ohne ersten Teilnehmer, Verlust, Duplikat, CRC-Fehler, selektiven
+Empfangsausfall, Ausfall und Neustart jeder Adresse, Zeit- und
+Sequenzüberlauf, gerichtete Zustellung, Pultanträge, veraltete Signalbefehle
+und Verwerfen einer wartenden Freigabe bei Tokenverlust.
+
+Am Prüfstand mit getrennten Aktoren bench_bus gemäß configuration.md
+konfigurieren. Mit 115200 Baud Diagnose lesen. DE/RE, letzte Stopbits,
+Ruhepegel, Abschluss, tatsächliche Schutzzeit und maximale Umlaufzeit
+messen. Ein Modul trennen und erneut starten. Erreichbarkeit, Wiederanlauf
+und Kollisionsfreiheit am Logikanalysator prüfen. Keine Hardwareprüfung
+ist durch einen erfolgreichen Build abgedeckt.

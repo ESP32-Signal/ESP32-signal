@@ -3,12 +3,13 @@
 Entwicklungs- und Testsystem für 5 und 7¼ Zoll. **Keine zugelassene
 Eisenbahnsicherungstechnik.** Phase 2 enthält die lokalen Steuerungen
 für Blockposten, Einfahrt und Bahnhofsende. Das Fahrdienstleiterpult hat eine
-eigene Rolle. Die RS-485-Übertragung ist für Phase 3 vorgesehen.
+eigene Rolle. Phase 3 ergänzt den RS-485-Transport und die Bussimulation.
 
 | Befehl | Ergebnis |
 | --- | --- |
 | `make check` | Native Tests mit GNU Make und einem C++14-Compiler |
 | `pio run` | Neues Standardziel rail für ESP32 mit Arduino |
+| `pio run -e bench_bus` | RS-485-Prüfprogramm, Adresse und Pins zunächst gesperrt |
 | `pio run -e bench_x2 -e bench_x8` | Lokale Prüfstandziele für die vorhandenen Platinen |
 | `pio run -e block -e bahnhof` | Bisherige ESP-NOW-Firmware |
 

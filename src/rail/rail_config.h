@@ -1,8 +1,8 @@
 #pragma once
-#include "types.h"
+#include "frame.h"
 
 namespace rail {
-constexpr uint16_t schema = 2;
+constexpr uint16_t schema = 3;
 constexpr unsigned maxPeers = 32, maxRoutes = 16, maxPoints = 3;
 
 enum class Level : uint8_t { UNSET, LOW_ACTIVE, HIGH_ACTIVE };
@@ -53,11 +53,17 @@ struct Config {
   uint8_t pointCount = 0, routeCount = 0;
   Route routes[maxRoutes];
   uint32_t baud = 19200;
+  Millis busGuard = 5;
   uint8_t peerCount = 0;
   Address peers[maxPeers] = {};
   Millis debounce = 0, passage = 0, freshness = 0, travel = 0, relayRelease = 0;
   HardwareProfile hardware;
 };
+
+inline Millis tokenSlot(const Config& c) {
+  if (c.baud < 1200 || c.baud > 1000000 || !c.busGuard || c.busGuard > 1000) return 0;
+  return (maxWire*10000u + c.baud-1)/c.baud + 3*c.busGuard;
+}
 
 enum class Error : uint8_t {
   OK = 0, VERSION = 1, IDENTITY = 2, BUS = 3, TIMING = 4,

@@ -82,3 +82,16 @@ DISPATCHER ist ein eigener Busteilnehmer ohne lokale Anlagensteuerung.
 dispatcher.h erzeugt Anträge für ein zugeordnetes Bahnhofsende. Das
 Bahnhofsmodul bleibt für die betriebliche Prüfung und Ausführung zuständig.
 Der Ausfall des Pults darf keine Verriegelung lösen.
+
+## Phase 3 · Bus
+
+FrameDecoder prüft den Bytestrom. BusManager übernimmt Senderecht,
+Wiederanlauf, Überwachung und Zustellung an genau einen Empfangsplatz.
+messages.cpp trennt die Nachrichtenprüfung von Fahrstraßen und Signalen.
+BusPort fasst einen vollständigen Sendeauftrag zusammen, damit der
+UART-Treiber DE bis zum letzten Stopbit steuern kann. Der frühere
+byteweise Rs485Driver verbleibt im einfachen Testmodell der Phase 1.
+
+EspBusPort verwendet UART2. Das getrennte Ziel bench_bus dient der
+Leitungsprüfung. Es wertet keine Fahrbefehle aus. Das Standardziel bleibt
+ohne vollständige Konfiguration und betriebliche Integration gesperrt.

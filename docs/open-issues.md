@@ -1,4 +1,4 @@
-# Offene Entscheidungen nach Phase 2
+# Offene Entscheidungen nach Phase 3
 
 - Separate Einfahrplatine, Pult und vierkanaliger Blocknachfolger, Pegel, Bootzustände, nutzbare
   GPIOs und gegebenenfalls MCP23017. Die lokale Bereichsprüfung erkennt
@@ -9,7 +9,7 @@
   Matrixmontage, Helligkeit und externe Abschaltung.
 - NVS oder LittleFS, Wiederanlauf mit erhaltenen Verriegelungen, Watchdog,
   protokollierte Grundstellung und serielle Bedienung.
-- Busdimensionierung, Datenalter, Tokenregeneration, verbindliche Zuordnung
+- Busdimensionierung, Datenalter und Tokenregeneration am Prüfstand, verbindliche Zuordnung
   der Abschnittseigentümer, netzweite Prüfung und parallele Richtungsanträge.
   Kapazitäten und Zuordnung eines Moduls zu genau einer Strecke prüfen.
 - Zuordnung der frei gewordenen GPIOs, Pultbedienung und Busanschlüsse.

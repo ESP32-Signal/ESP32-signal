@@ -238,7 +238,7 @@ void deskTests() {
   desk.controlledStation = desk.ends[0] = desk.peers[0] = 1;
   desk.ends[1] = desk.peers[1] = 2;
   desk.peers[2] = 3;
-  desk.freshness = 100;
+  desk.freshness = 500;
   OperatorRequest out;
   using A = OperatorAction;
   constexpr Mode sim = Mode::SIMULATION;
