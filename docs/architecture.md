@@ -95,3 +95,18 @@ byteweise Rs485Driver verbleibt im einfachen Testmodell der Phase 1.
 EspBusPort verwendet UART2. Das getrennte Ziel bench_bus dient der
 Leitungsprüfung. Es wertet keine Fahrbefehle aus. Das Standardziel bleibt
 ohne vollständige Konfiguration und betriebliche Integration gesperrt.
+
+## Phase 4 · Abschnittsverwaltung
+
+SectionManager verwaltet höchstens zwei Achszählabschnitte und drei lokale
+Weichenfreimeldungen. begin prüft die Modulkonfiguration. Für BusManager
+und AxleCounter ist dieselbe Neustartkennung erforderlich. Die Anwendung
+übergibt in jedem Zyklus den aktuellen AxleSnapshot an SectionManager::poll.
+Dieser Aufruf bedient den Bus, prüft dessen Generation und verarbeitet die
+Grenzmeldungen. Andere Nachrichtentypen gibt er an die Anwendung zurück.
+Die Abschnittsmeldung wird erst beim tatsächlichen Senden erstellt.
+
+view liefert Zustand, Bilanz und Fehlercode für eine Abschnitts-ID.
+Die Entscheidungslogik steht in sections.cpp, das Drahtformat in
+section_frame.cpp. Der Standardstart bleibt bis zur vollständigen
+Gerätekonfiguration gesperrt. Die Integration läuft im nativen Test.

@@ -1,4 +1,4 @@
-# Konfiguration v3
+# Konfiguration v4
 
 Ein Config-Datensatz beschreibt ein Modul einer Strecke. Die Testfunktion
 fixture in test/foundation.cpp zeigt die drei Anlagenrollen. Ihre Zahlen dienen nur
@@ -59,3 +59,20 @@ Datenalter in ms an. GPIO1 und 3 sind für die Diagnose reserviert. Keine
 Anlagenausgänge anschließen. Das reine Busprogramm prüft keine Überschneidung
 mit nicht verwendeten Anlagenanschlüssen. Bei gültigem Start wird NVS für
 die Neustartkennung beschrieben.
+
+## Version 4 und Abschnittsgrenzen
+
+Jeder verwendete Eintrag in adjacent braucht zusätzlich neighborCounter,
+localIn und remoteIn. Die Richtungswerte TOWARD_A oder TOWARD_B geben an,
+welche Kontaktfolge an der jeweiligen Zählstelle in den Abschnitt führt.
+Bei zwei Abschnitten an einer Zählstelle müssen die lokalen Richtungen
+entgegengesetzt sein. Der Gegenpart übernimmt dieselbe ID, denselben Typ
+und Eigentümer und vertauscht die lokale und entfernte Perspektive.
+UNSET sperrt die Konfiguration. Beide Seiten prüfen die Zuordnung im Betrieb.
+
+Für Anlagenmodule muss freshness größer als zwei volle Zeitfenster pro
+Busteilnehmer sein. Bei fünf Teilnehmern, 19200 Baud und 5 ms Schutzzeit
+entspricht das mehr als 870 ms. Die Simulation verwendet 1200 ms.
+Das sind Testwerte. Zusätzlicher Nachrichtenverkehr verlängert die Zeit
+zwischen zwei Meldungen. Ein vollständiges Beispiel mit spiegelverkehrtem
+Bahnhofsende steht in test/sections.cpp.

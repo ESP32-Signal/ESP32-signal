@@ -1,5 +1,13 @@
 # Änderungen
 
+## Phase 4 – Abschnittsverwaltung
+
+- Eigentümer, Zählbilanz, Weichenfreimeldung und kontrollierte Grundstellung
+  ergänzt. Negative Bilanzen bleiben als Fehler erhalten.
+- Gegenseitige Bestätigung der Zählhistorie über RS-485 eingeführt.
+  Konfiguration v4 und Protokoll v2 erfordern eine gemeinsame Umstellung.
+- Fünfknoten-Simulation mit Verschub, Zugfahrt und Ausfalltests ergänzt.
+
 ## Phase 3 – RS-485
 
 - Versionierten Rahmen, CRC-16, Tokenübergabe und Teilnehmerüberwachung ergänzt.

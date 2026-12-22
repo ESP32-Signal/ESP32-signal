@@ -2,7 +2,7 @@
 #include "frame.h"
 
 namespace rail {
-constexpr uint16_t schema = 3;
+constexpr uint16_t schema = 4;
 constexpr unsigned maxPeers = 32, maxRoutes = 16, maxPoints = 3;
 
 enum class Level : uint8_t { UNSET, LOW_ACTIVE, HIGH_ACTIVE };
@@ -26,10 +26,13 @@ struct HardwareProfile {
   uint8_t rotation = 0, brightness = 0; // quarter turns
   bool mirror = false;
 };
+enum class Inbound : uint8_t { UNSET, TOWARD_A, TOWARD_B };
 struct Section {
   Id id = 0;
   SectionType type = SectionType::LINE_BLOCK;
   Address neighbor = 0, owner = 0;
+  Id neighborCounter = 0;
+  Inbound localIn = Inbound::UNSET, remoteIn = Inbound::UNSET;
 };
 struct Route {
   Id id = 0;

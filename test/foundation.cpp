@@ -38,6 +38,12 @@ Config fixture(ModuleType role) {
     c.adjacent[0] = {2, SectionType::LINE_BLOCK, 2, 2};
     c.adjacent[1] = {3, SectionType::LINE_BLOCK, 4, 3};
   }
+  for (unsigned i = 0; i < (role == ModuleType::STATION ? 1u : 2u); ++i) {
+    auto& section = c.adjacent[i];
+    section.neighborCounter = section.neighbor;
+    section.localIn = section.neighbor > c.address ? Inbound::TOWARD_B : Inbound::TOWARD_A;
+    section.remoteIn = section.neighbor > c.address ? Inbound::TOWARD_A : Inbound::TOWARD_B;
+  }
   return c;
 }
 

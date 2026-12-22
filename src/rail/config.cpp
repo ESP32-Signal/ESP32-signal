@@ -102,6 +102,7 @@ Error validate(const Config& c, Mode runtime) {
     return validProfile(c,runtime) ? Error::OK : Error::PROFILE;
   }
   if (c.controlledStation) return Error::TOPOLOGY;
+  if (c.freshness <= 2*c.peerCount*tokenSlot(c)) return Error::TIMING;
   if ((block && !c.relayRelease) || !c.debounce || c.passage <= c.debounce || !c.freshness ||
       (c.pointCount && !c.travel)) return Error::TIMING;
   if (c.pointCount > maxPoints || c.routeCount > maxRoutes ||
@@ -110,6 +111,11 @@ Error validate(const Config& c, Mode runtime) {
     const auto& s = c.adjacent[i];
     auto expected = !block && !i ? SectionType::SHUNTING_SECTION : SectionType::LINE_BLOCK;
     if (!s.id || s.type != expected || !member(c,s.neighbor) || s.neighbor == c.address ||
+        !s.neighborCounter || s.neighborCounter == c.counter ||
+        s.localIn == Inbound::UNSET || s.localIn > Inbound::TOWARD_B ||
+        s.remoteIn == Inbound::UNSET || s.remoteIn > Inbound::TOWARD_B ||
+        (i && (s.localIn == c.adjacent[0].localIn ||
+               s.neighborCounter == c.adjacent[0].neighborCounter)) ||
         (s.owner != c.address && s.owner != s.neighbor) ||
         (i && (s.id == c.adjacent[0].id || s.neighbor == c.adjacent[0].neighbor)))
       return Error::TOPOLOGY;

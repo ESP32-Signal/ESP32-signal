@@ -1,4 +1,4 @@
-# RS-485 – Protokollversion 1
+# RS-485 – Protokollversion 2
 
 ## Leitung und Rahmen
 
@@ -18,7 +18,7 @@ den Decoder erneut.
 
 | Offset | Bytes | Inhalt |
 | --- | ---: | --- |
-| 0 | 1 | Version 1 |
+| 0 | 1 | Version 2 |
 | 1 | 1 | Typ laut Tabelle |
 | 2 | 1 | Quelle 1–254 |
 | 3 | 1 | Ziel 1–254 oder 255 für Broadcast |
@@ -40,8 +40,8 @@ Bitbreite. i32 ist vorzeichenbehaftet im Zweierkomplement. Enumwerte
 entsprechen der Reihenfolge in types.h ab 0. Alle Nachrichten ohne E
 gehen an Broadcast. E besteht aus der letzten beobachteten Neustartkennung
 und Sequenz des Empfängers (je u32). BusManager setzt E beim Senden.
-Die Tabelle definiert das Transportformat. Abschnittsbilanz, Transaktionen
-und betriebliche Auswertung folgen in den Phasen 4 bis 6.
+Die Tabelle definiert das Transportformat. Richtungs- und Fahrstraßenlogik
+folgen in Phase 5 und 6. Alle Teilnehmer müssen Version 2 verwenden.
 
 | Typ | Name | Nutzdaten in Reihenfolge |
 | ---: | --- | --- |
@@ -49,9 +49,9 @@ und betriebliche Auswertung folgen in den Phasen 4 bis 6.
 | 2 | HEARTBEAT | leer |
 | 3 | TOKEN | leer, Wiederanlauf |
 | 4 | MODULE_STATUS | Rolle u8, Statusbits u16 |
-| 5 | AXLE_COUNTER_STATUS | Zählstelle u16, Ereignis u32, Richtung A u64, Richtung B u64, Flags u8 (Bit 0 gültig, Bit 1 unvollständig) |
+| 5 | AXLE_COUNTER_STATUS | Grenzmeldung (35 Byte), nur von der Gegenseite |
 | 6 | AXLE_EVENT | Zählstelle u16, Ereignis u32, Richtung u8 (0 nach A, 1 nach B) |
-| 7 | SECTION_STATUS | Abschnitt u16, Zustand u8, Bilanz i32 |
+| 7 | SECTION_STATUS | Grenzmeldung, Zustand u8, Bilanz i32, Neustartkennung und Ereignis der Gegenseite je u32 (48 Byte), nur vom Eigentümer |
 | 8 | DIRECTION_REQUEST | E, Pultdaten |
 | 9 | DIRECTION_PREPARE | E, Richtungsdaten |
 | 10 | DIRECTION_ACK | E, Richtungsdaten |
@@ -65,6 +65,34 @@ und betriebliche Auswertung folgen in den Phasen 4 bis 6.
 | 18 | SIGNAL_STATUS | Begriff u8, Gleis u8 |
 | 19 | POINT_STATUS | Weichennummer u8, Lage u8, Freimeldung u8 |
 | 20 | FAULT_STATUS | Fehlercode u16, Objekt-ID u16 |
+
+### Grenzmeldung ab Version 2
+
+| Offset im Nutzdatenbereich | Inhalt |
+| --- | --- |
+| 0 | Zählstellen-ID u16 |
+| 2 | Ereignisnummer u32 |
+| 6, 14 | Kumulative Achsen nach A und B, je u64 |
+| 22 | Bit 0 gültig, Bit 1 unvollständige Passage |
+| 23, 25 | Strecke und Abschnitt, je u16 |
+| 27 | Adresse der anderen Grenze u8 |
+| 28 | Bit 0 Verschubbereich, Bit 1 lokal nach B hinein, Bit 2 entfernt nach B hinein. Bei gelöschtem Richtungsbit führt A hinein. |
+| 29 | Erwartete Zählstellen-ID der Gegenseite u16 |
+| 31 | Historiennummer der Grenze ohne Eigentümerschaft u32 |
+| 35, 36 | Nur Typ 7, SectionState u8 und Bilanz i32 |
+| 40, 44 | Nur Typ 7, zuletzt berücksichtigte Neustartkennung und Ereignisnummer der Gegenseite |
+
+Die lokale Neustartkennung steht im Rahmenkopf. Zusammen mit Adresse und
+Ereignisnummer identifiziert sie den Zählstand. Typ 6 ist für Einzelereignisse
+reserviert. Die Bilanz verwendet nur die kumulativen Meldungen 5 und 7.
+
+SectionManager erstellt je Tokenübergabe eine aktuelle Meldung, sofern kein
+HELLO, Wiederanlauf oder anderer Sendeauftrag ansteht. Bei zwei Abschnitten
+wechselt die Auswahl nach jeder Meldung. Die normale Sendewarteschlange
+lehnt Typ 5 und 7 ab. Ausbleibende Meldungen sperren nach freshness auch
+bei laufenden Heartbeats die Freimeldung.
+
+### Richtungs- und Pultdaten
 
 Richtungsdaten enthalten Strecke u16, Transaktion u32, Erlaubnisversion
 u32 und DirectionState u8. PREPARE, ACK und COMMIT gehen einzeln an

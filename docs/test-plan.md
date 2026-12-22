@@ -64,3 +64,17 @@ Ruhepegel, Abschluss, tatsächliche Schutzzeit und maximale Umlaufzeit
 messen. Ein Modul trennen und erneut starten. Erreichbarkeit, Wiederanlauf
 und Kollisionsfreiheit am Logikanalysator prüfen. Keine Hardwareprüfung
 ist durch einen erfolgreichen Build abgedeckt.
+
+## Phase 4 · Abschnittstests
+
+Die Suite sections verwendet zwei Stationsmodule, zwei Einfahrmodule und
+einen Blockposten. Der Fünfknoten-Bus überträgt reale Protokollrahmen mit
+simulierter Zeit. Die Tests prüfen lokale Kontaktfolgen und eingespeiste
+kumulative Zählstände, Teilpassagen, Rückwärtsfahrten, lokalen Verschub,
+den Übergang über AZ2, beide Fahrtrichtungen und gespiegelte Kontakte.
+
+Fehlerfälle umfassen negative Bilanz, unplausible Richtungswechsel im selben
+Meldeintervall, widersprüchliche Eigentümer, ungültige Sensoren, abgelaufene
+Weichenfreimeldung, Neustart unter Belegung, einseitigen und vollständigen
+Telegrammverlust, Duplikate, alte Sequenzen und Überlauf der Ereignisnummer.
+Die Grundstellung wird auch bei unzulässigem Auftrag und Logfehler geprüft.

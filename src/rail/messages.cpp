@@ -36,9 +36,12 @@ bool validMessage(const Frame& f) {
     case M::HELLO: return f.length == 1 && p[0] <= uint8_t(ModuleType::DISPATCHER);
     case M::TOKEN: case M::HEARTBEAT: return f.length == 0;
     case M::MODULE_STATUS: return f.length == 3 && p[0] <= uint8_t(ModuleType::DISPATCHER);
-    case M::AXLE_COUNTER_STATUS: return f.length == 23 && get16(p) && p[22] <= 3;
+    case M::AXLE_COUNTER_STATUS: case M::SECTION_STATUS:
+      if (!get16(p) || p[22] > 3 || !get16(p+23) || !get16(p+25) ||
+          !p[27] || p[27] == broadcast || p[28] > 7 || !get16(p+29)) return false;
+      if (f.type == M::AXLE_COUNTER_STATUS) return f.length == 35 && get32(p+31);
+      return f.length == 48 && p[35] <= uint8_t(SectionState::FAULT);
     case M::AXLE_EVENT: return f.length == 7 && get16(p) && p[6] <= 1;
-    case M::SECTION_STATUS: return f.length == 7 && get16(p) && p[2] <= uint8_t(SectionState::FAULT);
     case M::DIRECTION_REQUEST: case M::DIRECTION_CANCEL:
     case M::ROUTE_REQUEST: case M::ROUTE_RELEASE:
       return f.length == 17 && get16(p+8) && get16(p+10) && get16(p+12) &&

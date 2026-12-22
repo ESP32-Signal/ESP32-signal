@@ -5,9 +5,9 @@
 #include <vector>
 
 namespace rail {
-struct Wire {
+template<int N> struct TestWire {
   struct Port final : BusPort {
-    Wire* wire = nullptr;
+    TestWire* wire = nullptr;
     std::deque<uint8_t> bytes;
     bool receive(uint8_t& byte) override {
       if (bytes.empty()) return false;
@@ -33,7 +33,7 @@ struct Wire {
     bool busy() const override { return wire->sender == this; }
     void inject(const Packet& p) { bytes.insert(bytes.end(),p.bytes,p.bytes+p.size); }
   };
-  static constexpr int count = 4;
+  static constexpr int count = N;
   Port ports[count];
   Port* sender = nullptr;
   Packet packet;
@@ -41,7 +41,7 @@ struct Wire {
   bool drop = false, corrupt = false, duplicate = false;
   int omit = -1;
   std::vector<Frame> history;
-  Wire() { for (auto& p : ports) p.wire = this; }
+  TestWire() { for (auto& p : ports) p.wire = this; }
   void tick() {
     if (!sender) return;
     progress += 19200;
@@ -61,4 +61,5 @@ struct Wire {
     }
   }
 };
+using Wire = TestWire<4>;
 }

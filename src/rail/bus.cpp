@@ -42,6 +42,7 @@ void BusManager::invalidate() {
 }
 
 bool BusManager::queue(const Frame& f, Millis now) {
+  if (f.type == Message::SECTION_STATUS || f.type == Message::AXLE_COUNTER_STATUS) return false;
   if (!running_ || pending_ || f.type <= Message::TOKEN || !validMessage(f) ||
       (f.source && f.source != ring_[self_]) || f.destination == ring_[self_]) return false;
   if (directed(f.type) && (!synchronized_ || !online(f.destination,now))) return false;
@@ -132,7 +133,7 @@ void BusManager::accept(const Frame& f, Millis now) {
   available_ = true;
 }
 
-void BusManager::send(BusPort& port, Millis now, bool recover) {
+void BusManager::send(BusPort& port, Millis now, bool recover, BusPublisher* publisher) {
   Frame f;
   if (recover) {
     invalidate();
@@ -147,6 +148,12 @@ void BusManager::send(BusPort& port, Millis now, bool recover) {
     if (f.type == Message::SIGNAL_COMMAND)
       put16(f.payload+14,get16(f.payload+14) - (now-queuedAt_));
     pending_ = false;
+  } else if (publisher) {
+    Frame report;
+    if (publisher->prepare(report,now,generation_) && report.boot == boot_ &&
+        report.source == ring_[self_] && validMessage(report) &&
+        (report.type == Message::AXLE_COUNTER_STATUS || report.type == Message::SECTION_STATUS))
+      f = report;
   }
   f.source = ring_[self_];
   f.next = ring_[successor(self_)];
@@ -183,7 +190,7 @@ void BusManager::send(BusPort& port, Millis now, bool recover) {
   challenge_ = !recover;
 }
 
-void BusManager::poll(BusPort& port, Millis now) {
+void BusManager::poll(BusPort& port, Millis now, BusPublisher* publisher) {
   if (!running_) return;
   for (int i = 0; i < size_; ++i) {
     Peer& p = peers_[i];
@@ -230,12 +237,12 @@ void BusManager::poll(BusPort& port, Millis now) {
   if (port.busy()) return;
   if (synchronized_ && !lost_ && expected_ == self_ && elapsed(now,activity_,guard_) &&
       !elapsed(now,activity_,slot_)) {
-    send(port,now,false);
+    send(port,now,false,publisher);
     return;
   }
   // Following a missed turn, the successor of the absent participant tries first.
   int first = synchronized_ ? successor(expected_) : 0;
   unsigned rank = (self_ + size_ - first) % size_;
-  if (elapsed(now,activity_,slot_*(rank+1))) send(port,now,true);
+  if (elapsed(now,activity_,slot_*(rank+1))) send(port,now,true,publisher);
 }
 }

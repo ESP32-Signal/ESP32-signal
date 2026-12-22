@@ -10,6 +10,12 @@ struct BusPort {
   virtual ~BusPort() = default;
 };
 
+// Polled at the instant of token use, so state reports cannot age in the queue.
+struct BusPublisher {
+  virtual bool prepare(Frame& out, Millis now, uint32_t generation) = 0;
+  virtual ~BusPublisher() = default;
+};
+
 struct BusStats {
   uint32_t sent = 0, received = 0, crc = 0, malformed = 0, stale = 0;
   uint32_t gaps = 0, timeouts = 0, restarts = 0, recovered = 0, rejected = 0;
@@ -40,10 +46,10 @@ class BusManager {
   uint8_t successor(int i) const { return (i+1)%size_; }
   void invalidate();
   void accept(const Frame& f, Millis now);
-  void send(BusPort& port, Millis now, bool recover);
+  void send(BusPort& port, Millis now, bool recover, BusPublisher* publisher);
  public:
   bool begin(const Config& c, uint32_t boot, Millis now, uint32_t initialSequence = 0);
-  void poll(BusPort& port, Millis now);
+  void poll(BusPort& port, Millis now, BusPublisher* publisher = nullptr);
   bool queue(const Frame& f, Millis now);
   bool take(Frame& f, Millis now);
   bool online(Address address, Millis now) const;

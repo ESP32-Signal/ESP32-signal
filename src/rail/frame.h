@@ -3,7 +3,7 @@
 
 namespace rail {
 constexpr Address broadcast = 255;
-constexpr uint8_t protocolVersion = 1, maxPayload = 48;
+constexpr uint8_t protocolVersion = 2, maxPayload = 48;
 constexpr uint8_t headerSize = 18, maxRaw = headerSize + maxPayload + 2;
 constexpr uint8_t maxWire = 2 * maxRaw + 2;
 
