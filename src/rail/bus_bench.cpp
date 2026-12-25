@@ -1,6 +1,7 @@
 #if defined(ARDUINO) && defined(RAIL_BUS_BENCH)
 #include "esp_bus.h"
 #include <Arduino.h>
+#include "serial_debug.h"
 
 namespace {
 using namespace rail;
@@ -23,7 +24,7 @@ Pin busPin(int gpio, Startup startup) {
 }
 
 void setup() {
-  Serial.begin(115200);
+  diagnostics::beginSerial();
   Config c;
   c.hardware.rx = busPin(RAIL_RX,Startup::UNSET);
   c.hardware.tx = busPin(RAIL_TX,Startup::INACTIVE);

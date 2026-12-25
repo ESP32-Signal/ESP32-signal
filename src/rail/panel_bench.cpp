@@ -2,6 +2,7 @@
 #include "esp_bus.h"
 #include "panel_example.h"
 #include <Arduino.h>
+#include "serial_debug.h"
 
 namespace {
 using namespace rail;
@@ -107,7 +108,7 @@ void readKeys() {
 }
 
 void setup() {
-  Serial.begin(115200);
+  diagnostics::beginSerial();
   configure();
   bool offline = RAIL_RX == -1 && RAIL_TX == -1 && RAIL_DE == -1;
   if (!offline) desk.hardware.mode = Mode::DEVICE;

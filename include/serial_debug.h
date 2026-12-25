@@ -51,6 +51,11 @@ class Console {
 #include <esp_system.h>
 
 namespace diagnostics {
+inline void beginSerial() {
+  Serial.begin(115200);
+  Serial.println("event=boot firmware=" RAIL_FIRMWARE);
+}
+
 inline void resetReason() {
   const auto reason = esp_reset_reason();
   const char* name = "unknown";

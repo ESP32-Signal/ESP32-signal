@@ -1,5 +1,6 @@
 #ifdef RAIL_BENCH
 #include <Arduino.h>
+#include "serial_debug.h"
 #include "axle.h"
 #include "device.h"
 #include "profiles.h"
@@ -35,7 +36,7 @@ bool inputsReady = false;
 }
 
 void setup() {
-  Serial.begin(115200);
+  diagnostics::beginSerial();
   bool ok = relays.beginSignals();
 #if RAIL_BENCH == 8
   ok = entryMatrix.begin() && ok;

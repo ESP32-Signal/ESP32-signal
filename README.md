@@ -20,7 +20,8 @@ Die Simulation mit fünf bis sieben Teilnehmern läuft über `make check`.
 | `pio run -e bench_bus` | RS-485-Prüfprogramm, Adresse und Pins zunächst gesperrt |
 | `pio run -e bench_x2 -e bench_x8` | Lokale Prüfstandziele für die vorhandenen Platinen |
 
-Das Standardziel rail meldet bei 115200 Baud `event=startup error=8 locked=1 outputs=disabled`.
+Alle Ziele melden bei 115200 Baud zuerst ihren PlatformIO-Namen, etwa
+`event=boot firmware=bench_x2`. Das Standardziel rail meldet danach `event=startup error=8 locked=1 outputs=disabled`.
 Es fehlt bewusst ein Gerätespeicher mit geprüfter Konfiguration. Die Firmware
 initialisiert keine Anlagenanschlüsse. Elektrische Ausgangszustände beim
 Booten sind damit nicht garantiert.

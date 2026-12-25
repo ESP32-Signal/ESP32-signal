@@ -33,7 +33,7 @@ void handleLine(char* text) {
 }
 
 void setup() {
-  Serial.begin(115200);
+  diagnostics::beginSerial();
   diagnostics::resetReason();
   error = startup.start(store, rail::Mode::DEVICE);
   if (error == rail::Error::OK) error = rail::Error::LOCKED;
