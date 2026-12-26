@@ -3,6 +3,8 @@
 #include "dispatcher.h"
 #include "point.h"
 #include "profiles.h"
+#include "gpio_report.h"
+#include <string>
 #include "signals.h"
 #include "simulation.h"
 #include <cassert>
@@ -55,6 +57,13 @@ void axleTests() {
   assert(jump.counter.fault() == AxleFault::SEQUENCE);
   assert(simultaneous.counter.fault() == AxleFault::SEQUENCE);
   assert(reboot.counter.fault() == AxleFault::START_OCCUPIED);
+  Passage duringStartup;
+  duringStartup.sample(0);
+  ++duringStartup.now;
+  duringStartup.sample(2);
+  duringStartup.run({0,1,3,2,0});
+  assert(duringStartup.counter.fault() == AxleFault::START_OCCUPIED);
+  assert(!duringStartup.counter.snapshot().valid && !duringStartup.counter.snapshot().event);
   assert(invalid.counter.fault() == AxleFault::INVALID_INPUT);
 }
 
@@ -178,7 +187,12 @@ struct Pins final : Gpio {
   unsigned words = 0;
   uint32_t shift = 0;
   uint8_t registers[16] = {}, far[16] = {};
-  void input(int pin, bool pullup) override { configured[pin] = true; level[pin] = pullup; }
+  Pull pulls[40] = {};
+  void input(int pin, Pull pull) override {
+    configured[pin] = true;
+    pulls[pin] = pull;
+    level[pin] = pull == Pull::UP;
+  }
   bool read(int pin) const override { return level[pin]; }
   void output(int pin, bool high) override { configured[pin] = true; level[pin] = high; }
   void write(int pin, bool high) override {
@@ -203,10 +217,27 @@ void deviceTests() {
   assert(!bank.setRelay(5,true) && !bank.beginDrive(1,true,false));
   assert(!io.level[25] && !io.level[26] && !io.configured[27]);
   assert(bank.beginDrive(1,true,true) && io.level[27]);
-  ContactInput a(io,h.axle[0]);
-  assert(!a.begin(true) && a.begin(false) && a.read() == on);
-  io.level[35] = true;
-  assert(a.read() == off && h.axle[1].gpio == 36);
+  Pins benchPins;
+  RelayBank bench(benchPins,h);
+  assert(!bench.prepareBenchRelay(5) && bench.beginSignals());
+  assert(!bench.prepareBenchRelay(0) && !bench.prepareBenchRelay(9));
+  for (unsigned n = 1; n <= 8; ++n) {
+    int gpio = relays[n-1];
+    if (n > 4) assert(!benchPins.configured[gpio]);
+    assert(bench.prepareBenchRelay(n) && !benchPins.level[gpio]);
+    assert(bench.setRelay(n,true) && benchPins.level[gpio]);
+    assert(bench.setRelay(n,false) && !benchPins.level[gpio]);
+    assert(bench.prepareBenchRelay(n));
+  }
+  Pins inputs;
+  for (const auto& pin : {h.axle[0],h.axle[1],h.entryAxle[0],h.entryAxle[1]}) {
+    ContactInput contact(inputs,pin);
+    if (pin.gpio >= 34) assert(!contact.begin(true));
+    assert(contact.begin() && contact.read() == off);
+    assert(inputs.configured[pin.gpio] && inputs.pulls[pin.gpio] == Pull::NONE);
+    inputs.level[pin.gpio] = true;
+    assert(contact.read() == on);
+  }
   Max7219 matrix(io,h);
   assert(matrix.begin() && io.words == 14 && io.registers[10] == 4 && io.registers[12] == 1);
   h.entryBrightness = 7;
@@ -231,10 +262,24 @@ void deviceTests() {
   assert(block.axle[0].gpio == 32 && block.axle[1].gpio == 33);
   Pins other;
   ContactInput b(other,block.axle[1]);
-  assert(b.begin(true) && b.read() == off);
+  ContactInput first(other,block.axle[0]);
+  assert(first.begin() && b.begin());
+  assert(other.pulls[32] == Pull::NONE && other.pulls[33] == Pull::NONE);
+  AxleCounter counter(1,5,2000);
+  Millis now = 0;
+  for (int zone : {0,1,3,2,0}) {
+    other.level[32] = zone & 1;
+    other.level[33] = zone & 2;
+    counter.poll(first.read(),b.read(),now);
+    counter.poll(first.read(),b.read(),now+6);
+    now += 10;
+  }
+  assert(counter.snapshot().valid && counter.snapshot().towardB == 1);
+  assert(counter.fault() == AxleFault::NONE);
   block.relay[1].active = Level::LOW_ACTIVE;
   RelayBank inverted(other,block);
   assert(inverted.beginSignals() && other.level[17]);
+  for (unsigned n = 3; n <= 8; ++n) assert(!inverted.prepareBenchRelay(n));
   assert(inverted.setRelay(2,true) && !other.level[17]);
 }
 
@@ -260,7 +305,34 @@ void deskTests() {
   assert(validate(desk,sim) == Error::TOPOLOGY);
 }
 
+struct BootLog {
+  std::string text;
+  template<class... Args>
+  void printf(const char* format, Args... args) {
+    char line[128];
+    std::snprintf(line,sizeof(line),format,args...);
+    text += line;
+  }
+  bool has(const char* part) const { return text.find(part) != std::string::npos; }
+};
+
+void gpioReportTests() {
+  BootLog x2, x8, bus;
+  reportBenchPins(x2,blockX2(),true,true,false);
+  assert(x2.has("K1=16 function=signal_A") && x2.has("AZ1 A=32 B=33 active=high pull=external_up_4k7"));
+  assert(!x2.has("AZ2") && !x2.has("K3=") && x2.has("RX=-1 TX=-1 DE_RE=-1 state=disabled"));
+  auto h = stationX8();
+  reportBenchPins(x8,h,true,true,true);
+  assert(x8.has("K5=27 function=point_1 state=reserved") && x8.has("AZ2 A=4 B=18 active=high pull=external_up_4k7"));
+  assert(x8.has("AZ1 A=35 B=36 active=high pull=external_up_4k7"));
+  assert(x8.has("DIN=2 CLK=15 CS=16") && x8.has("SDA=21 SCL=22 state=reserved"));
+  h.rx.gpio = 39;
+  reportBusPins(bus,h,true);
+  assert(bus.has("RX=39 TX=17 DE_RE=19 state=active"));
+}
+
 int main() {
+  gpioReportTests();
   axleTests();
   signalTests();
   pointTests();

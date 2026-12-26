@@ -3,8 +3,9 @@
 #include "rail_config.h"
 
 namespace rail {
+enum class Pull { NONE, UP, DOWN };
 struct Gpio {
-  virtual void input(int pin, bool pullup) = 0;
+  virtual void input(int pin, Pull pull) = 0;
   virtual bool read(int pin) const = 0;
   virtual void output(int pin, bool high) = 0;
   virtual void write(int pin, bool high) = 0;
@@ -17,7 +18,7 @@ class ContactInput final : public DigitalInput {
   bool ready_ = false;
  public:
   ContactInput(Gpio& io, Pin pin) : io_(io), pin_(pin) {}
-  bool begin(bool pullup);
+  bool begin(bool internalPull = false);
   Sample read() const override;
 };
 
@@ -28,6 +29,8 @@ class RelayBank final : public RelayDriver {
  public:
   RelayBank(Gpio& io, const HardwareProfile& profile) : io_(io), profile_(profile) {}
   bool beginSignals();
+  bool prepareBenchRelay(unsigned n);
+  bool ready(unsigned n) const { return n >= 1 && n <= 8 && ready_[n-1]; }
   bool beginDrive(uint8_t number, bool energized, bool isolated);
   bool setRelay(uint8_t number, bool energized) override;
 };

@@ -37,5 +37,14 @@ int main() {
   assert(console.setLog("debug",UINT32_MAX-99));
   assert(!console.due(4899) && console.due(4900) && !console.due(4901));
   assert(console.setLog("off",5000) && !console.due(10000));
+  assert(!console.periodic());
+  assert(console.setLog("debug",0) && console.periodic());
+  uint32_t banks[2] = {};
+  assert(diagnostics::parseMasks("80000001 ffAA0000",banks));
+  assert(banks[0] == 0x80000001u && banks[1] == 0xffaa0000u);
+  for (auto line : {"status","log off","00000001 0000000G","00000001 000000001"})
+    assert(!diagnostics::parseMasks(line,banks));
+  assert(banks[0] == 0x80000001u && banks[1] == 0xffaa0000u);
+  assert(diagnostics::parseMasks("00000000 00000000",banks) && !banks[0] && !banks[1]);
   puts("console ok");
 }

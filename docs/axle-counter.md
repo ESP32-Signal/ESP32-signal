@@ -113,3 +113,47 @@ sind erst nach einer Meldung bekannt. Treffen Ausfahrten vor den zugehörigen
 Einfahrten ein, kann der Abschnitt vorsorglich in FAULT gehen. Abtastzeit,
 Busumlauf, Abschnittslänge und Geschwindigkeiten sind am Prüfstand gemeinsam
 zu überprüfen. Ein freier Abschnitt allein stellt kein Signal auf Fahrt.
+
+## Diagnose am Prüfstand
+
+Bei `bench_x2` ist A GPIO32 und B GPIO33. Beim `bench_x8` liegen
+AZ1 auf GPIO35/36 und AZ2 auf GPIO4/18. Alle Kontakte sind aktiv HIGH.
+In Ruhe muss `gpio` zweimal 0 zeigen. `axle` zeigt mit A und B die
+kumulierten Achsen je Fahrtrichtung. In der Zeile `event=contacts` steht
+`active` für die aktuell betätigten Kontakte und `activeAtFault` für
+den Zustand beim ersten Fehler.
+
+### Fehlercodes des Achszählers
+
+Der Wert `fault` in `event=axle` entspricht dem Namen `faultName` in
+`event=contacts`. Die Bitpaare in den Beispielen zeigen die entprellten
+Kontaktzustände in der Reihenfolge (A,B).
+
+| `fault` | `faultName` | Bedeutung und Auslöser |
+| --- | --- | --- |
+| 0 | `NONE` | Kein Fehler erkannt. Während der Startprüfung kann noch `valid=0` gelten, während einer Passage `partial=1`. |
+| 1 | `INVALID_INPUT` | Mindestens ein Eingang liefert weder `ACTIVE` noch `INACTIVE`. |
+| 2 | `START_OCCUPIED` | Mindestens ein Kontakt ist beim ersten Abtasten oder vor Abschluss der Startprüfung aktiv. |
+| 3 | `SEQUENCE` | Beide entprellten Kontakte wechseln im selben Abtastschritt, etwa `00 → 11` oder `10 → 01`. |
+| 4 | `TIMEOUT` | Seit dem ersten aktiven Rohsignal ist die Zeitgrenze erreicht, bevor beide Kontakte wieder stabil frei waren. Am Prüfstand beträgt die Grenze 2000 ms. |
+| 5 | `CONFIG` | Die Boot-ID oder die Entprellzeit ist null oder die Zeitgrenze für die Passage ist kleiner oder gleich der Entprellzeit. |
+| 6 | `INCOMPLETE` | Beide Kontakte sind wieder frei, ohne dass zuvor beide gleichzeitig aktiv erkannt wurden, etwa `00 → 10 → 00` oder `00 → 01 → 00`. |
+
+Bei `fault=6` ist `activeAtFault=none` daher typisch. Der Zähler erkennt
+die fehlende Überlappung erst beim Freiwerden. Prüfen, ob beide
+Lichtschranken während der Passage lange genug gleichzeitig HIGH liefern,
+damit der Zähler den Zustand `11` nach der Entprellung erkennt.
+
+Der erste Fehler bleibt bis zur Neuinitialisierung gespeichert. Der Zähler
+setzt `valid=0 partial=1` und stellt die Zählung ein. Auch bei freien
+Kontakten bleibt dann `partial=1` gesetzt. Der Befehl `axle` liest den
+Zustand nur aus.
+
+### Funktionstest
+
+Nach Behebung der Ursache und Prüfung des freien Bereichs beide Kontakte
+freihalten und den Prüfstand neu starten.
+Vor dem Test `valid=1 fault=0` abwarten. Für eine Achse Richtung B die
+GPIO-Pegel (A,B) von 00 über 10, 11 und 01 zurück auf 00 schalten.
+Jeden Schritt länger als 5 ms halten und die Passage in weniger als
+2000 ms abschließen. Für Richtung A die Reihenfolge umkehren.

@@ -12,8 +12,8 @@ Anschlüsse. Die folgende Tabelle hat für die neue Firmware Vorrang.
 | K3, K4 | fehlen | 25 Einfahrt Rot/Grün, 26 Einfahrt Gelb |
 | K5, K6, K7 | fehlen | 27, 14, 12 Weichen 1–3 |
 | K8 | fehlt | 13 Reserve |
-| AZ1 A, B | 32, 33 mit internem Pull-up | 35, 36 |
-| AZ2 A, B | entfällt | 4, 18 |
+| AZ1 A, B | 32, 33 aktiv HIGH mit externem Pull-up | 35, 36 (SVP) aktiv HIGH mit externem Pull-up |
+| AZ2 A, B | entfällt | 4, 18 aktiv HIGH mit externem Pull-up |
 | MAX7219 DIN, CLK, CS | entfällt | 2, 15, 16 |
 | MAX3485 RX, TX, DE und /RE | offen | 34, 17, 19 |
 | MCP23017 SDA, SCL | entfällt | 21, 22 |
@@ -21,12 +21,15 @@ Anschlüsse. Die folgende Tabelle hat für die neue Firmware Vorrang.
 
 **Vor Umrüstung von v4 die Weichenantriebe trennen.** K3 und K4 sind jetzt
 Signalrelais. K5 gehört zu Weiche 1. GPIO12 muss beim Booten Low bleiben.
-Die Relais sind aktiv High. Der Prüfstand initialisiert am X8 K1–K4,
-keine Antriebe. Die neuen Anschlüsse für AZ2, Bus und I²C sind Vorschläge
+Die Relais sind aktiv High. Der Prüfstand initialisiert am X8 beim Booten nur K1–K4.
+K5–K8 werden einzeln beim ersten Test mit `relay 5` bis `relay 8` aktiviert.
+Vor dem Test die Weichenantriebe trennen. Die neuen Anschlüsse für AZ2, Bus und I²C sind Vorschläge
 im Profil stationX8 und müssen am konkreten Board geprüft werden.
 
-Beide Achszählstellen verwenden direkte Eingänge mit externen 10-kΩ-Pull-ups
-an 3,3 V und aktivem Low. Die direkte Abtastung vermeidet I²C-Latenz.
+Alle Achszählkontakte sind aktiv HIGH. Im Ruhezustand müssen die Eingänge LOW sein.
+Die LM393-Lichtschranken haben pro Ausgang einen 4,7-kΩ-Pull-up nach 3,3 V.
+Alle sechs Eingänge verwenden `INPUT` ohne interne Pull-Widerstände.
+Die direkte Abtastung vermeidet I²C-Latenz.
 Für AZ2 geschützte, gegebenenfalls galvanisch getrennte Empfänger vorsehen.
 Lange Außenleitungen nicht direkt an GPIOs anschließen.
 

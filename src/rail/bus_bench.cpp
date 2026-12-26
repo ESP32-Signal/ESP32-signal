@@ -2,9 +2,11 @@
 #include "esp_bus.h"
 #include <Arduino.h>
 #include "serial_debug.h"
+#include "gpio_report.h"
 
 namespace {
 using namespace rail;
+diagnostics::Console console;
 BusManager bus;
 EspBusPort serialBus;
 bool ready = false;
@@ -21,6 +23,23 @@ Pin busPin(int gpio, Startup startup) {
   pin.startup = startup;
   return pin;
 }
+void reportBus() {
+  const auto& s = bus.stats();
+  Serial.printf("tx=%u rx=%u crc=%u gaps=%u timeouts=%u recoveries=%u\n",
+                unsigned(s.sent),unsigned(s.received),unsigned(s.crc),
+                unsigned(s.gaps),unsigned(s.timeouts),unsigned(s.recovered));
+}
+
+bool handleLine(const char* cmd) {
+  if (!strcmp(cmd,"status"))
+    Serial.printf("address=%u ready=%u baud=%u locked=1 generation=%u\n",
+                  unsigned(RAIL_ADDRESS),unsigned(ready),unsigned(RAIL_BAUD),unsigned(bus.generation()));
+  else if (!strcmp(cmd,"bus")) reportBus();
+  else if (!strcmp(cmd,"gpio"))
+    Serial.printf("uart2 rx=%d tx=%d de=%d active=%d\n",RAIL_RX,RAIL_TX,RAIL_DE,ready);
+  else return false;
+  return true;
+}
 }
 
 void setup() {
@@ -36,6 +55,7 @@ void setup() {
   for (Address a : addresses) c.peers[c.peerCount++] = a;
   ready = c.address && bus.begin(c,1,millis()) && serialBus.begin(c.hardware,c.baud) &&
           bus.begin(c,nextBootId(),millis());
+  reportBusPins(Serial,c.hardware,ready);
   Serial.printf("event=bus address=%u ready=%u locked=1\n",unsigned(c.address),unsigned(ready));
 }
 
@@ -46,14 +66,12 @@ void loop() {
     Frame ignored;
     bus.take(ignored,now);
     static Millis last = 0;
-    if (elapsed(now,last,2000) && Serial.availableForWrite() >= 100) {
+    if (console.periodic() && elapsed(now,last,2000) && Serial.availableForWrite() >= 100) {
       last = now;
-      const auto& s = bus.stats();
-      Serial.printf("tx=%u rx=%u crc=%u gaps=%u timeouts=%u recoveries=%u\n",
-                    unsigned(s.sent),unsigned(s.received),unsigned(s.crc),
-                    unsigned(s.gaps),unsigned(s.timeouts),unsigned(s.recovered));
+      reportBus();
     }
   }
+  diagnostics::service(console,"bus gpio",handleLine);
   yield();
 }
 #endif

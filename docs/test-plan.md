@@ -33,13 +33,22 @@ Freigabeablauf, Sperrzeit, Richtungswiderspruch, Stellzeit, Endlagenverlust,
 Detektorzustände und Pultanträge. Ein GPIO-Modell liest die MAX7219-Wörter
 am simulierten Takt mit. Es prüft auch die im Prüfstand ungenutzten Tasten- und I²C-Pins.
 
-## Ausstehender Prüfstandtest
+## Phase 2 · Prüfstand
+
+Achszähler und Signalrelais wurden am Prüfstand getestet.
+Der zusätzliche Einzeltest von K5–K8 am X8 steht noch aus. Die Messung der
+Kontaktüberlappung und der kürzesten Impulse für beide Spurweiten steht
+noch aus.
+
+### Ablauf für Wiederholungsprüfungen
 
 1. Antriebe unabhängig trennen, Verdrahtung gegen GPIO.md prüfen. Am X8
    beide Matrizen kaskadieren. Bootpegel und Relaisruhezustände messen.
 2. Passendes Ziel bench_x2 oder bench_x8 bauen. Nach separatem Flashen
    serielle Ausgabe bei 115200 Baud prüfen. Alle Signalrelais müssen
-   abgefallen bleiben. Am X8 müssen beide Matrizen dunkel bleiben.
+   bis zum manuellen Test abgefallen bleiben. Am X8 müssen beide Matrizen dunkel bleiben.
+   Mit dem [Relaistest](../README.md#signalrelais-direkt-testen) jedes
+   Relais einzeln prüfen (X2 K1–K2, X8 K1–K8). Nach einer Sekunde muss es wieder abfallen.
 3. Kontakte A, beide, B, frei und die umgekehrte Reihenfolge durchlaufen.
    Pro Passage muss seq einmal steigen. A zuerst zählt Richtung B.
    Testwerte 5 ms Entprellung und 2000 ms Passage sind unbestätigt.

@@ -33,19 +33,54 @@ prüfen. Keine Freigabe und keine Weichenbewegung im Prüfstandprogramm.
 
 ## Serielle Diagnose
 
-Für `rail` den Monitor mit `pio device monitor -b 115200` öffnen. Befehle
-mit Enter abschicken (CR, LF oder CRLF). Nach einem Reset erscheint die
-Neustartursache. Die Diagnosebefehle lesen Zustände aus.
+Für alle fünf Ziele den Monitor mit `pio device monitor -b 115200` öffnen.
+Befehle mit Enter abschicken (CR, LF oder CRLF). Beim Start erscheinen
+Firmwarekennung, Neustartursache und GPIO-Belegung. Die Zahlen sind GPIO-Nummern.
+`-1` bedeutet nicht zugewiesen. `active` bezeichnet einen initialisierten
+Anschluss, unabhängig vom aktuellen Pegel. `reserved` und `disabled`
+kennzeichnen ungenutzte oder deaktivierte Anschlüsse. Nur der Relaistest auf den Prüfständen schaltet Relais direkt.
 
-| Befehl | Ausgabe |
+| Gemeinsamer Befehl | Ausgabe |
 | --- | --- |
-| `help`, `status` | Befehle und Modulstatus |
+| `help`, `status` | Verfügbare Befehle und Modulstatus |
 | `resetreason` | Letzte Neustartursache, etwa `brownout` oder `power_on` |
 | `heap`, `uptime` | Laufzeit in ms, freier und minimaler freier Heap in Byte |
-| `log debug`, `log off` | Zusätzliche Ausgabe alle fünf Sekunden ein- oder ausschalten |
-| `gpio`, `axle`, `bus`, `signals`, `routes`, `points` | Bei gesperrtem Start meldet die Konsole `unavailable`. |
+| `log debug` | Laufzeit und Heap alle fünf Sekunden, periodische Prüfstandmeldungen einschalten |
+| `log off` | Periodische Ausgaben ausschalten. Achsereignisse und Antworten bleiben aktiv. |
 
-Die Prüfstandziele behalten ihre eigenen seriellen Formate. Kein Modul benötigt ein OLED.
+| Ziel | Zusätzliche Abfragen |
+| --- | --- |
+| `bench_x2`, `bench_x8` | `gpio` zeigt Kontaktpegel (X2 und X8 aktiv HIGH), `axle` Zähler, Teilpassage und Fehler je Zählstelle. `signals` zeigt die Signalrelais, `relays` alle Relais. |
+| `bench_x8` | `matrix` meldet Initialisierung und Sollzustand beider Anzeigen. `points` zeigt die deaktivierten Weichenantriebe. |
+| `bench_bus` | `bus` zeigt Kommunikationsstatistik, `gpio` die UART2-Pinzuordnung. |
+| `bench_panel` | `gpio` zeigt Tasten- und LED-Masken, `panel` den Bedienstatus, `bus` die Statistik. `signals`, `points` und `routes` zeigen den synchronisierten Stationszustand. Die [Hex-Eingaben](docs/control-panel.md) bleiben verfügbar. |
+| `rail` | Bei gesperrtem Start melden die Abfragen inaktiver Treiber `unavailable`. |
+
+### Signalrelais direkt testen
+
+**Nur am vom Fahrbetrieb getrennten Prüfstand verwenden.** Der Test schaltet
+das Relais unabhängig von der Signalsteuerung. Ein angeschlossenes Signal
+kann trotz `locked=1` Fahrt zeigen. Vorher die [Belegung](GPIO.md) prüfen
+und Weichenantriebe trennen.
+
+- `relay 1` schaltet K1 für 1000 ms ein. Auf `bench_x2` sind die Nummern
+  1 und 2 zulässig, auf `bench_x8` die Nummern 1 bis 8.
+  K5–K7 schalten die Weichenrelais, K8 die Reserve. Die Firmware kann
+  nicht erkennen, ob die Antriebe getrennt sind.
+- `relay off` beendet den laufenden Impuls vorzeitig.
+- `relays` zeigt während des Tests `target=TEST` und die GPIO-Pegel.
+  Beim X8 erscheinen K5–K8 bis zum ersten Einzeltest als `unused`.
+  Danach bleibt der jeweilige Ausgang im Ruhezustand LOW.
+
+Ein weiterer Start während des Impulses meldet `error=relay_busy` und
+verlängert den Test nicht. Die Konsole meldet Ein- und Ausschalten mit
+`event=relay`. Die Achszählung läuft weiter.
+
+GPIO-Pegel liefern keine Rückmeldung über die mechanische Relaisstellung.
+Die MAX7219 melden das sichtbare Bild nicht zurück. Die numerischen
+Fehlercodes der Achszähler sind in [AxleFault](src/rail/axle.h) definiert.
+
+Kein Modul benötigt ein OLED.
 GPIO21 und GPIO22 bleiben beim neuen X8 für den MCP23017 vorgesehen.
 
 ## Dokumentation

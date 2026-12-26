@@ -19,31 +19,28 @@ void status() {
   if (error == rail::Error::STORAGE) Serial.println("config=unavailable store=EmptyStore");
 }
 
-void handleLine(char* text) {
-  char cmd[16] = {}, arg[16] = {}, extra[2] = {};
-  int count = sscanf(text,"%15s %15s %1s",cmd,arg,extra);
-  if (count <= 0 || diagnostics::command(console,cmd,arg,count)) return;
-  if (!strcmp(cmd,"help")) diagnostics::help();
-  else if (!strcmp(cmd,"status")) status();
+constexpr char commands[] = "gpio axle signals points routes bus";
+bool handleLine(const char* cmd) {
+  if (!strcmp(cmd,"status")) status();
   else if (!strcmp(cmd,"gpio") || !strcmp(cmd,"axle") || !strcmp(cmd,"signals") ||
            !strcmp(cmd,"points") || !strcmp(cmd,"routes") || !strcmp(cmd,"bus"))
     Serial.printf("%s=unavailable drivers=disabled\n",cmd);
-  else Serial.println("Unknown command. Type help.");
+  else return false;
+  return true;
 }
 }
 
 void setup() {
   diagnostics::beginSerial();
-  diagnostics::resetReason();
   error = startup.start(store, rail::Mode::DEVICE);
   if (error == rail::Error::OK) error = rail::Error::LOCKED;
+  Serial.println("gpio hardware=unconfigured drivers=disabled");
   Serial.printf("event=startup error=%u locked=1 outputs=disabled\n", unsigned(error));
-  diagnostics::help();
+  diagnostics::help(commands);
 }
 
 void loop() {
-  console.poll(Serial,handleLine);
-  if (Serial.availableForWrite() >= 80 && console.due(millis())) diagnostics::metrics();
+  diagnostics::service(console,commands,handleLine);
   yield();
 }
 #endif

@@ -10,7 +10,7 @@ Pin pin(int8_t gpio, Level active, Startup startup) {
   return p;
 }
 Pin output(int8_t gpio) { return pin(gpio, Level::HIGH_ACTIVE, Startup::INACTIVE); }
-Pin contact(int8_t gpio) { return pin(gpio, Level::LOW_ACTIVE, Startup::UNSET); }
+Pin contact(int8_t gpio) { return pin(gpio, Level::HIGH_ACTIVE, Startup::UNSET); }
 }
 HardwareProfile blockX2() {
   HardwareProfile h;

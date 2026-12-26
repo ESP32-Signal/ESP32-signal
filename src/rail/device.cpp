@@ -5,9 +5,10 @@ namespace {
 bool high(const Pin& pin, bool active) { return active == (pin.active == Level::HIGH_ACTIVE); }
 }
 
-bool ContactInput::begin(bool pullup) {
-  ready_ = usablePin(pin_, Startup::UNSET) && !(pullup && pin_.gpio >= 34);
-  if (ready_) io_.input(pin_.gpio, pullup);
+bool ContactInput::begin(bool internalPull) {
+  ready_ = usablePin(pin_, Startup::UNSET) && !(internalPull && pin_.gpio >= 34);
+  const Pull idle = pin_.active == Level::HIGH_ACTIVE ? Pull::DOWN : Pull::UP;
+  if (ready_) io_.input(pin_.gpio, internalPull ? idle : Pull::NONE);
   return ready_;
 }
 
@@ -40,6 +41,20 @@ bool RelayBank::beginDrive(uint8_t n, bool energized, bool isolated) {
     if (ready_[i] && profile_.relay[i].gpio == p.gpio) return false;
   io_.output(p.gpio,high(p,energized));
   ready_[n+3] = true;
+  return true;
+}
+
+// Only for the disconnected bench. Leave unused outputs untouched at boot.
+bool RelayBank::prepareBenchRelay(unsigned n) {
+  if (ready(n)) return true;
+  if (!profile_.dualSignal || !ready(1) || n < 5 || n > 8) return false;
+  if (n <= 7) return beginDrive(n-4,false,true);
+  const Pin& reserve = profile_.relay[7];
+  if (!usablePin(reserve,Startup::INACTIVE)) return false;
+  for (unsigned i = 0; i < 7; ++i)
+    if (profile_.relay[i].gpio == reserve.gpio) return false;
+  io_.output(reserve.gpio,high(reserve,false));
+  ready_[7] = true;
   return true;
 }
 
