@@ -6,6 +6,7 @@
 #include "device.h"
 #include "profiles.h"
 #include "signals.h"
+#include "matrix_test.h"
 
 namespace {
 using namespace rail;
@@ -31,6 +32,7 @@ ContactInput contactA(io,profile.axle[0]), contactB(io,profile.axle[1]);
 #if RAIL_BENCH == 8
 ContactInput entryA(io,profile.entryAxle[0]), entryB(io,profile.entryAxle[1]);
 Max7219 matrix(io,profile), entryMatrix(io,profile,SignalSide::ENTRY);
+MatrixTest matrixTest(entryMatrix,matrix);
 MainSignal stationSignal(relays,matrix,profile);
 #else
 BlockSignals signals(relays,0); // zero permanently inhibits clearance
@@ -39,7 +41,7 @@ diagnostics::Console console;
 bool inputsReady = false, outputsReady = false, relayReady = false;
 #if RAIL_BENCH == 8
 bool entryReady = false, exitReady = false;
-constexpr char commands[] = "gpio axle signals relays matrix points relay 1-8|off";
+constexpr char commands[] = "gpio axle signals relays matrix [test|off] points relay 1-8|off";
 #else
 constexpr char commands[] = "gpio axle signals relays relay 1-2|off";
 #endif
@@ -149,9 +151,26 @@ void stopPulse() {
   Serial.printf("event=relay K%u=off\n",stopped);
 }
 
-bool relayCommand(const char* line) {
+bool benchCommand(const char* line) {
   char cmd[16] = {}, arg[8] = {}, extra;
   int fields = sscanf(line,"%15s %7s %c",cmd,arg,&extra);
+#if RAIL_BENCH == 8
+  if (!strcmp(cmd,"matrix") && fields > 1) {
+    if (fields != 2 || (strcmp(arg,"test") && strcmp(arg,"off"))) {
+      Serial.println("usage: matrix [test|off]");
+    } else if (!entryReady || !exitReady) {
+      Serial.println("matrix=unavailable");
+    } else if (!strcmp(arg,"off")) {
+      matrixTest.stop();
+      Serial.println("matrix=dark");
+    } else {
+      matrixTest.start(millis());
+      Serial.printf("matrix=test entry=E exit=A duration_ms=4000 refresh_ms=%u\n",
+                    unsigned(MatrixTest::refreshMs));
+    }
+    return true;
+  }
+#endif
   if (strcmp(cmd,"relay")) return false;
   if (fields == 2 && !strcmp(arg,"off")) {
     stopPulse();
@@ -201,7 +220,8 @@ bool handleLine(const char* cmd) {
     }
 #if RAIL_BENCH == 8
   } else if (!strcmp(cmd,"matrix")) {
-    Serial.printf("target=dark exit_init=%d entry_init=%d feedback=unavailable\n",exitReady,entryReady);
+    Serial.printf("target=%s exit_init=%d entry_init=%d feedback=unavailable\n",
+                  matrixTest.active() ? "test" : "dark",exitReady,entryReady);
   } else if (!strcmp(cmd,"points")) {
     Serial.println("K5-K7=bench_only K8=reserve feedback=unavailable");
 #endif
@@ -218,7 +238,10 @@ void loop() {
     counter(1).poll(2,entryA,entryB);
 #endif
   }
-  diagnostics::service(console,commands,handleLine,relayCommand);
+#if RAIL_BENCH == 8
+  matrixTest.poll(millis());
+#endif
+  diagnostics::service(console,commands,handleLine,benchCommand);
   yield();
 }
 #endif

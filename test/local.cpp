@@ -1,5 +1,6 @@
 #include "axle.h"
 #include "device.h"
+#include "matrix_test.h"
 #include "dispatcher.h"
 #include "point.h"
 #include "profiles.h"
@@ -243,6 +244,31 @@ void deviceTests() {
   h.entryBrightness = 7;
   Max7219 entryMatrix(io,h,SignalSide::ENTRY);
   assert(entryMatrix.begin() && io.far[10] == 7 && io.registers[10] == 4);
+  MatrixTest pattern(entryMatrix,matrix);
+  pattern.start(UINT32_MAX-999);
+  const unsigned initialWords = io.words;
+  pattern.poll(UINT32_MAX-990);
+  assert(io.words == initialWords);
+  pattern.poll(UINT32_MAX-989);
+  assert(io.words == initialWords + 16);
+  pattern.poll(999);
+  assert(pattern.active() && io.far[1] == 0x7e && io.registers[1] == 0x3c);
+  for (unsigned phase = 0; phase < 2; ++phase) {
+    pattern.poll(1000 + phase*1000);
+    for (unsigned row = 0; row < 8; ++row) {
+      const unsigned expected = (row + phase) % 2 ? 0x55 : 0xaa;
+      assert(io.far[row+1] == expected && io.registers[row+1] == expected);
+    }
+  }
+  pattern.poll(3000);
+  assert(!pattern.active());
+  for (int row = 1; row <= 8; ++row) assert(!io.far[row] && !io.registers[row]);
+  const unsigned darkWords = io.words;
+  pattern.poll(3999);
+  assert(io.words == darkWords);
+  pattern.start(4000);
+  pattern.stop();
+  assert(!pattern.active() && !io.far[1] && !io.registers[1]);
   MainSignal entry(bank,entryMatrix,h,SignalSide::ENTRY);
   entry.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
   assert(io.level[25] && io.level[26] && !io.level[32] && !io.level[33]);

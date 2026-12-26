@@ -56,6 +56,22 @@ kennzeichnen ungenutzte oder deaktivierte Anschlüsse. Nur der Relaistest auf de
 | `bench_panel` | `gpio` zeigt Tasten- und LED-Masken, `panel` den Bedienstatus, `bus` die Statistik. `signals`, `points` und `routes` zeigen den synchronisierten Stationszustand. Die [Hex-Eingaben](docs/control-panel.md) bleiben verfügbar. |
 | `rail` | Bei gesperrtem Start melden die Abfragen inaktiver Treiber `unavailable`. |
 
+### Beide X8-Matrizen testen
+
+Am getrennten Prüfstand in der seriellen Konsole von `bench_x8` mit 115200 Baud
+`matrix test` eingeben. Zwei Sekunden lang zeigt die Einfahrt **E** und die
+Ausfahrt **A**. Danach erscheinen auf beiden Anzeigen für je eine Sekunde
+ein Schachbrettmuster und sein Negativ. Prüfe, ob jede LED einmal leuchtet
+und einmal dunkel bleibt. Die MAX7219 liefern keine Rückmeldung.
+
+Für die Messung am Oszilloskop sendet der Test alle 10 ms ein Datenpaket
+(`refresh_ms=10` in der Startmeldung). Auf die steigende Flanke von GPIO15
+(CLK) triggern. Pro Paket sind 16 Gruppen mit je 32 Takten und jeweils einem
+Ladeimpuls auf GPIO16 (CS) zu erwarten. GPIO2 führt die Daten (DIN).
+
+Nach vier Sekunden werden beide Anzeigen wieder dunkel. `matrix off` bricht
+sofort ab. Der Test lässt die Relais unverändert und die Achszählung läuft weiter.
+
 ### Signalrelais direkt testen
 
 **Nur am vom Fahrbetrieb getrennten Prüfstand verwenden.** Der Test schaltet
