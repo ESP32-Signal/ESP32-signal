@@ -207,7 +207,7 @@ bool handleLine(const char* cmd) {
     if (!relayReady) Serial.println("relays=unavailable");
     else {
       Serial.print(testRelay ? "target=TEST" : "target=HALT");
-      const unsigned count = profile.dualSignal && !strcmp(cmd,"signals") ? 4 : relayCount;
+      const unsigned count = !strcmp(cmd,"signals") ? 2 : relayCount;
       for (unsigned i = 0; i < count; ++i) {
         int pin = profile.relay[i].gpio;
         if (!relays.ready(i+1)) Serial.printf(" K%u(GPIO%d)=unused",i+1,pin);

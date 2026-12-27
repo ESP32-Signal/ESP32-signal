@@ -27,14 +27,14 @@ struct LockMemory : Memory {
   bool saveLocks(uint8_t value) override { locks = value; return true; }
 };
 struct Rig : Network<7> {
-  Simulation hardware, exitDisplay, entryDisplay;
+  Simulation hardware, entryHardware, exitDisplay, entryDisplay;
   Input straight, diverging;
   Detector free;
   PointController point{1,hardware,straight,diverging,free,1800};
   PointController* points[1] = {&point};
   LockMemory memory;
   MainSignal exit{hardware,exitDisplay,nodes[0].config().hardware};
-  MainSignal entry{hardware,entryDisplay,nodes[0].config().hardware,SignalSide::ENTRY};
+  MainSignal entry{entryHardware,entryDisplay,nodes[0].config().hardware,SignalSide::ENTRY};
   RouteManager manager{nodes[0],exit,entry,memory};
   PanelPlan plan = example();
   SimulatedPanelIO one,two;

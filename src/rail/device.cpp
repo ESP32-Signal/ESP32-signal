@@ -20,7 +20,7 @@ Sample ContactInput::read() const {
 bool RelayBank::beginSignals() {
   const Pin* pins = profile_.relay;
   if (profile_.mode != Mode::DEVICE) return false;
-  const int count = profile_.dualSignal ? 4 : 2;
+  constexpr int count = 2;
   for (int i = 0; i < count; ++i) {
     if (!usablePin(pins[i], Startup::INACTIVE)) return false;
     for (int j = 0; j < i; ++j)
@@ -47,14 +47,14 @@ bool RelayBank::beginDrive(uint8_t n, bool energized, bool isolated) {
 // Only for the disconnected bench. Leave unused outputs untouched at boot.
 bool RelayBank::prepareBenchRelay(unsigned n) {
   if (ready(n)) return true;
-  if (!profile_.dualSignal || !ready(1) || n < 5 || n > 8) return false;
-  if (n <= 7) return beginDrive(n-4,false,true);
-  const Pin& reserve = profile_.relay[7];
+  if (!profile_.dualMatrix || !ready(1) || n < 3 || n > 8) return false;
+  if (n >= 5 && n <= 7) return beginDrive(n-4,false,true);
+  const Pin& reserve = profile_.relay[n-1];
   if (!usablePin(reserve,Startup::INACTIVE)) return false;
-  for (unsigned i = 0; i < 7; ++i)
-    if (profile_.relay[i].gpio == reserve.gpio) return false;
+  for (unsigned i = 0; i < 8; ++i)
+    if (i != n-1 && profile_.relay[i].gpio == reserve.gpio) return false;
   io_.output(reserve.gpio,high(reserve,false));
-  ready_[7] = true;
+  ready_[n-1] = true;
   return true;
 }
 
@@ -70,9 +70,9 @@ void Max7219::send(uint8_t reg, uint8_t value) {
   io_.write(profile_.select.gpio,false);
   // Shift the far module first. Register zero leaves the other module unchanged.
   uint32_t frame = word;
-  if (profile_.dualSignal && ((side_ == SignalSide::ENTRY) != profile_.entryFirst))
+  if (profile_.dualMatrix && ((side_ == SignalSide::ENTRY) != profile_.entryFirst))
     frame <<= 16;
-  for (uint32_t bit = profile_.dualSignal ? 0x80000000u : 0x8000u; bit; bit >>= 1) {
+  for (uint32_t bit = profile_.dualMatrix ? 0x80000000u : 0x8000u; bit; bit >>= 1) {
     io_.write(profile_.data.gpio,frame & bit);
     io_.write(profile_.clock.gpio,true);
     io_.write(profile_.clock.gpio,false);
@@ -83,7 +83,7 @@ void Max7219::send(uint8_t reg, uint8_t value) {
 
 bool Max7219::begin() {
   const auto& h = profile_;
-  if (side_ == SignalSide::ENTRY && !h.dualSignal) return false;
+  if (side_ == SignalSide::ENTRY && !h.dualMatrix) return false;
   if (h.entryBrightness > 15 || h.mode != Mode::DEVICE || h.brightness > 15 || h.data.gpio == h.select.gpio ||
       h.clock.gpio == h.select.gpio || h.clock.gpio == h.data.gpio) return false;
   const Pin* pins[] = {&h.select,&h.clock,&h.data};

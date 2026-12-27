@@ -65,6 +65,7 @@ bool RouteManager::begin(PointController* const* points, unsigned count, Millis 
   if (count != c.pointCount || count > maxPoints || (count && !points) ||
       c.role != ModuleType::STATION || (!direction_.dispatcher() && !c.panelCount) || !c.routeCount ||
       exit_.side() != SignalSide::EXIT || entry_.side() != SignalSide::ENTRY ||
+      exit_.sharesRelays(entry_) ||
       exit_.failed() || entry_.failed()) return false;
   for (unsigned i = 0; i < count; ++i) {
     if (!points[i] || points[i]->number_ != i+1) return false;

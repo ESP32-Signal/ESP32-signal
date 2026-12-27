@@ -36,7 +36,7 @@ am simulierten Takt mit. Es prüft auch die im Prüfstand ungenutzten Tasten- un
 ## Phase 2 · Prüfstand
 
 Achszähler und Signalrelais wurden am Prüfstand getestet.
-Der zusätzliche Einzeltest von K5–K8 am X8 steht noch aus. Die Messung der
+Der zusätzliche Einzeltest von K3–K8 am X8 steht noch aus. Die Messung der
 Kontaktüberlappung und der kürzesten Impulse für beide Spurweiten steht
 noch aus.
 
@@ -47,6 +47,7 @@ noch aus.
 2. Passendes Ziel bench_x2 oder bench_x8 bauen. Nach separatem Flashen
    serielle Ausgabe bei 115200 Baud prüfen. Alle Signalrelais müssen
    bis zum manuellen Test abgefallen bleiben. Am X8 müssen beide Matrizen dunkel bleiben.
+   `signals` zeigt nur K1 und K2. K3 und K4 müssen bis zum Einzeltest in `relays` als `unused` erscheinen.
    Mit dem [Relaistest](../README.md#signalrelais-direkt-testen) jedes
    Relais einzeln prüfen (X2 K1–K2, X8 K1–K8). Nach einer Sekunde muss es wieder abfallen.
 3. Am X8 müssen `gpio` und `axle` nur AZ1 (GPIO35/36) anzeigen.

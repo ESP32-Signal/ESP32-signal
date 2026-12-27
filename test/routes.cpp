@@ -6,19 +6,22 @@ using P = PointPosition;
 using A = OperatorAction;
 
 struct Station : Network<6> {
-  Simulation hardware, exitDisplay, entryDisplay;
+  Simulation hardware, entryHardware, exitDisplay, entryDisplay;
   Input straight, diverging;
   Detector free;
   PointController point{1,hardware,straight,diverging,free,1800};
   PointController* points[1] = {&point};
   Memory memory;
   MainSignal exit{hardware,exitDisplay,nodes[0].config().hardware};
-  MainSignal entry{hardware,entryDisplay,nodes[0].config().hardware,SignalSide::ENTRY};
+  MainSignal entry{entryHardware,entryDisplay,nodes[0].config().hardware,SignalSide::ENTRY};
   RouteManager manager{nodes[0],exit,entry,memory};
   Station() : Network(setupStation) {
     straight.value = Sample::ACTIVE;
     diverging.value = Sample::INACTIVE;
     free.value = S::FREE;
+    MainSignal shared(hardware,entryDisplay,nodes[0].config().hardware,SignalSide::ENTRY);
+    RouteManager invalid(nodes[0],exit,shared,memory);
+    assert(!invalid.begin(points,1,now));
     assert(manager.begin(points,1,now));
     station = &manager;
   }
@@ -94,9 +97,10 @@ void arrival() {
   s.reverse(3);
   s.reverse(2);
   s.send(1);
-  assert(s.station->state() == R::CLEARED && s.hardware.relay[2] && s.hardware.relay[3]);
+  assert(s.station->state() == R::CLEARED && s.entryHardware.relay[0] && s.entryHardware.relay[1]);
+  for (int i = 0; i < 4; ++i) assert(!s.hardware.relay[i]);
   s.reverse(1);
-  assert(s.station->state() == R::OCCUPIED && !s.hardware.relay[2] && !s.hardware.relay[3]);
+  assert(s.station->state() == R::OCCUPIED && !s.entryHardware.relay[0] && !s.entryHardware.relay[1]);
   assert(s.entryDisplay.image.rows[0]);
   s.send(1,A::RELEASE_ROUTE);
   assert(s.station->state() == R::OCCUPIED && s.entryDisplay.image.rows[0]);
@@ -122,7 +126,7 @@ void shunting() {
   Station returning;
   returning.move(0);
   returning.send(3);
-  assert(returning.entry.aspect() == Aspect::SHUNTING && !returning.hardware.relay[2]);
+  assert(returning.entry.aspect() == Aspect::SHUNTING && !returning.entryHardware.relay[0]);
   returning.reverse(0);
   assert(returning.entry.aspect() == Aspect::HALT);
 }

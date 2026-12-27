@@ -2,8 +2,9 @@
 
 Die [GPIO-Tabelle](../GPIO.md) beschreibt die Prüfstandprofile. Der Blockposten
 X2 verwendet K1 und K2 für Richtung A und B. Der Bahnhof X8 verwendet
-K1/K2 für die Ausfahrt, K3/K4 für die Einfahrt und K5–K7 für drei Weichen.
-K8 bleibt frei. Die beiden MAX7219 teilen sich eine Kette.
+K1/K2 für die Ausfahrt und K5–K7 für drei Weichen. K3, K4 und K8 bleiben
+Reserve. Die Einfahrt verwendet K1/K2 am eigenen X2. Beide MAX7219
+bleiben in einer Kette am X8.
 Relais- und Weichennummern beginnen bei 1.
 
 RelayBank initialisiert nur die Signalrelais. beginDrive setzt für

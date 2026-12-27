@@ -224,7 +224,7 @@ void deviceTests() {
   assert(!bench.prepareBenchRelay(0) && !bench.prepareBenchRelay(9));
   for (unsigned n = 1; n <= 8; ++n) {
     int gpio = relays[n-1];
-    if (n > 4) assert(!benchPins.configured[gpio]);
+    if (n > 2) assert(!benchPins.configured[gpio]);
     assert(bench.prepareBenchRelay(n) && !benchPins.level[gpio]);
     assert(bench.setRelay(n,true) && benchPins.level[gpio]);
     assert(bench.setRelay(n,false) && !benchPins.level[gpio]);
@@ -269,19 +269,22 @@ void deviceTests() {
   pattern.start(4000);
   pattern.stop();
   assert(!pattern.active() && !io.far[1] && !io.registers[1]);
-  MainSignal entry(bank,entryMatrix,h,SignalSide::ENTRY);
+  Pins entryPins;
+  RelayBank entryBank(entryPins,blockX2());
+  assert(entryBank.beginSignals());
+  MainSignal entry(entryBank,entryMatrix,h,SignalSide::ENTRY);
   entry.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
-  assert(io.level[25] && io.level[26] && !io.level[32] && !io.level[33]);
+  assert(entryPins.level[16] && entryPins.level[17] && !io.level[32] && !io.level[33]);
   assert(io.far[2] == 28 && !io.registers[2]);
   entry.poll(Aspect::HALT,0,{},1);
-  assert(!io.level[25] && !io.level[26] && !io.far[2]);
+  assert(!entryPins.level[16] && !entryPins.level[17] && !io.far[2]);
   MainSignal signal(bank,matrix,h);
   signal.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
   assert(io.level[32] && io.level[33] && io.registers[2] == 28);
   signal.poll(Aspect::FREI_REDUCED,1,{},1);
   assert(!io.level[32] && !io.level[33]);
   for (int row = 1; row <= 8; ++row) assert(!io.registers[row]);
-  for (int pin : {4,5,18,19,21,22,39}) assert(!io.configured[pin]);
+  for (int pin : {4,5,18,19,21,22,25,26,39}) assert(!io.configured[pin]);
 
   auto block = blockX2();
   assert(block.relay[0].gpio == 16 && block.relay[1].gpio == 17);
@@ -349,6 +352,7 @@ void gpioReportTests() {
   assert(!x2.has("AZ2") && !x2.has("K3=") && x2.has("RX=25 TX=26 DE_RE=27 state=disabled"));
   auto h = stationX8();
   reportBenchPins(x8,h,true,true,true);
+  assert(x8.has("K3=25 function=reserve state=reserved") && x8.has("K4=26 function=reserve state=reserved"));
   assert(x8.has("K5=27 function=point_1 state=reserved") && !x8.has("AZ2"));
   assert(x8.has("AZ1 A=35 B=36 active=high pull=external_up_4k7"));
   assert(x8.has("DIN=2 CLK=15 CS=16") && x8.has("SDA=21 SCL=22 state=reserved"));

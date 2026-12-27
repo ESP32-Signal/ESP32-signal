@@ -1,9 +1,11 @@
 # Fahrstraßen · Phase 6
 
 Am Bahnhofsende übernimmt RouteManager den Aufruf von DirectionManager::poll.
-Die übrigen Teilnehmer verwenden weiterhin DirectionManager. Die Signale
-und Matrizen werden lokal über zwei MainSignal-Instanzen für EXIT und ENTRY
-angesteuert. Die Station liest AZ1 lokal und übernimmt AZ2 aus den
+Die übrigen Teilnehmer verwenden weiterhin DirectionManager. Die Simulation
+verwendet getrennte Relaistreiber für die Ausfahrt am X8 und die Einfahrt
+am X2. Beide Matrizen bleiben am X8. Der X2-Prüfstand bleibt auf Halt,
+bis die Auswertung der Signalbefehle über RS485 implementiert ist.
+Die Station liest AZ1 lokal und übernimmt AZ2 aus den
 RS485-Grenzmeldungen des Einfahrmoduls. Sie prüft die beiden Grenzmeldungen des angrenzenden
 Streckenblocks einschließlich Zählstellen, Richtung, Historie, Sitzung
 und Ereignisnummer. Unbestätigte Daten liefern keine Freimeldung.

@@ -81,11 +81,11 @@ und Weichenantriebe trennen.
 
 - `relay 1` schaltet K1 für 1000 ms ein. Auf `bench_x2` sind die Nummern
   1 und 2 zulässig, auf `bench_x8` die Nummern 1 bis 8.
-  K5–K7 schalten die Weichenrelais, K8 die Reserve. Die Firmware kann
+  K5–K7 schalten die Weichenrelais, K3, K4 und K8 die Reserve. Die Firmware kann
   nicht erkennen, ob die Antriebe getrennt sind.
 - `relay off` beendet den laufenden Impuls vorzeitig.
 - `relays` zeigt während des Tests `target=TEST` und die GPIO-Pegel.
-  Beim X8 erscheinen K5–K8 bis zum ersten Einzeltest als `unused`.
+  Beim X8 erscheinen K3–K8 bis zum ersten Einzeltest als `unused`.
   Danach bleibt der jeweilige Ausgang im Ruhezustand LOW.
 
 Ein weiterer Start während des Impulses meldet `error=relay_busy` und

@@ -35,7 +35,8 @@ Bitmap orient(const Bitmap& input, uint8_t turns, bool mirror);
 class MainSignal {
   RelayDriver& relays_;
   MatrixDriver& matrix_;
-  uint8_t green_, yellow_;
+  SignalSide side_;
+  static constexpr uint8_t green_ = 1, yellow_ = 2;
   uint8_t rotation_, track_ = 0;
   bool mirror_, failed_ = false, initialized_ = false, crosses_ = false;
   Aspect aspect_ = Aspect::HALT;
@@ -43,12 +44,13 @@ class MainSignal {
   void halt();
  public:
   MainSignal(RelayDriver& relays, MatrixDriver& matrix, const HardwareProfile& profile, SignalSide side = SignalSide::EXIT)
-      : relays_(relays), matrix_(matrix), green_(side == SignalSide::ENTRY ? 3 : 1),
-        yellow_(green_ + 1), rotation_(side == SignalSide::ENTRY ? profile.entryRotation : profile.rotation),
+      : relays_(relays), matrix_(matrix), side_(side),
+        rotation_(side == SignalSide::ENTRY ? profile.entryRotation : profile.rotation),
         mirror_(side == SignalSide::ENTRY ? profile.entryMirror : profile.mirror) {}
   void poll(Aspect requested, uint8_t track, Permission grant, Millis now);
   void retainTrack(uint8_t track, Permission grant, Millis now);
-  SignalSide side() const { return green_ == 3 ? SignalSide::ENTRY : SignalSide::EXIT; }
+  SignalSide side() const { return side_; }
+  bool sharesRelays(const MainSignal& other) const { return &relays_ == &other.relays_; }
   Aspect aspect() const { return aspect_; }
   bool failed() const { return failed_; }
 };

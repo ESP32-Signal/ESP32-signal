@@ -22,7 +22,7 @@ enum class SignalSide { EXIT, ENTRY };
 struct HardwareProfile {
   Id id = 0;
   Mode mode = Mode::DEVICE;
-  bool dualSignal = false, entryFirst = false;
+  bool dualMatrix = false, entryFirst = false;
   uint8_t entryRotation = 0, entryBrightness = 4;
   bool entryMirror = true;
   Pin sda, scl;

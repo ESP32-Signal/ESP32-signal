@@ -18,7 +18,7 @@ Anschlüsse. Die folgende Tabelle hat für die neue Firmware Vorrang.
 | --- | --- | --- | --- |
 | K1 | 16 Signal A | 16 Einfahrt Rot/Grün | 32 Ausfahrt Rot/Grün |
 | K2 | 17 Signal B | 17 Einfahrt Gelb | 33 Ausfahrt Gelb |
-| K3, K4 | n.c. | n.c. | 25 Einfahrt Rot/Grün, 26 Einfahrt Gelb |
+| K3, K4 | n.c. | n.c. | 25, 26 Reserve |
 | K5, K6, K7 | n.c. | n.c. | 27, 14, 12 Weichen 1–3 |
 | K8 | n.c. | n.c. | 13 Reserve |
 | AZ1 A, B | 32, 33 aktiv HIGH mit externem Pull-up | n.c. | 35, 36 (SVP) aktiv HIGH mit externem Pull-up |
@@ -56,7 +56,7 @@ Bei zwei Funktionen steht links vom Schrägstrich der Block und rechts die Einfa
 
 ### X8 – Bahnhof
 
-Die mit † markierten Anschlüsse entfallen bei eigenständiger Einfahrt X2.
+K3 und K4 bleiben als Reserve fest mit GPIO25 und GPIO26 verbunden.
 
 | Reihe | Links außen | Links innen | ESP32 | Rechts innen | Rechts außen |
 | ---: | ---: | :--- | :---: | ---: | :--- |
@@ -64,8 +64,8 @@ Die mit † markierten Anschlüsse entfallen bei eigenständiger Einfahrt X2.
 | 2 | SVP<br>**AZ1 B** | EN<br>**Chip Enable** |  | G22<br>**MCP23017 SCL** | TXD<br>**Konsole TX** |
 | 3 | G34<br>**RS485 RX (RO)** | SVN<br>— |  | RXD<br>**Konsole RX** | G21<br>**MCP23017 SDA** |
 | 4 | G32<br>**K1** **Ausfahrt Rot/Grün** | G35<br>**AZ1 A** |  | GND<br>**Masse** | G19<br>**RS485 DE und /RE** |
-| 5 | G25<br>**K3** **Einfahrt Rot/Grün†** | G33<br>**K2** Ausfahrt Gelb | ESP32 | G18<br>— | G5<br>— |
-| 6 | G27<br>**K5** **Weiche 1 | G26<br>****K4** **Einfahrt Gelb†** |  | G17<br>**RS485 TX (DI)** | G16<br>**MAX7219 CS** |
+| 5 | G25<br>**K3** Reserve | G33<br>**K2** **Ausfahrt Gelb** | ESP32 | G18<br>— | G5<br>— |
+| 6 | G27<br>**K5** **Weiche 1** | G26<br>**K4** Reserve |  | G17<br>**RS485 TX (DI)** | G16<br>**MAX7219 CS** |
 | 7 | G12<br>**K7** **Weiche 3** | G14<br>**K6** **Weiche 2** |  | G4<br>— | G0<br>— |
 | 8 | SD2<br>Flash | G13<br>**K8** Reserve |  | G2<br>**MAX7219 DIN** | G15<br>**MAX7219 CLK** |
 | 9 | CMD<br>Flash | SD3<br>Flash |  | SD1<br>Flash | SD0<br>Flash |
@@ -78,10 +78,9 @@ Am X2 den MAX3485 mit RO an GPIO25, DI an GPIO26 und DE sowie /RE gemeinsam
 an GPIO27 anschließen. Vorher die frühere Paarungsverdrahtung an diesen Pins
 trennen. `bench_x2` meldet die Zuordnung beim Start und lässt den Bus deaktiviert.
 
-**Vor Umrüstung von v4 die Weichenantriebe trennen.** K3 und K4 sind jetzt
-Signalrelais. K5 gehört zu Weiche 1. GPIO12 muss beim Booten Low bleiben.
-Die Relais sind aktiv High. Der Prüfstand initialisiert am X8 beim Booten nur K1–K4.
-K5–K8 werden einzeln beim ersten Test mit `relay 5` bis `relay 8` aktiviert.
+**Vor Umrüstung von v4 die Weichenantriebe trennen.** K5 gehört zu Weiche 1. GPIO12 muss beim Booten Low bleiben.
+Die Relais sind aktiv High. Der Prüfstand initialisiert am X8 beim Booten nur K1 und K2.
+K3–K8 werden einzeln beim ersten Test mit `relay 3` bis `relay 8` aktiviert.
 Vor dem Test die Weichenantriebe trennen. Die neuen Anschlüsse für Bus und I²C sind Vorschläge
 im Profil stationX8 und müssen am konkreten Board geprüft werden.
 

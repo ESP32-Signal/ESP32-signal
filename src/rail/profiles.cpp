@@ -56,7 +56,7 @@ Config exampleEntryX2() {
 HardwareProfile stationX8() {
   HardwareProfile h;
   h.id = relayX8;
-  h.dualSignal = true;
+  h.dualMatrix = true;
   const int8_t pins[] = {32,33,25,26,27,14,12,13};
   for (unsigned i = 0; i < 8; ++i) {
     h.relay[i] = output(pins[i]);
