@@ -346,7 +346,7 @@ void gpioReportTests() {
   BootLog x2, x8, bus;
   reportBenchPins(x2,blockX2(),true,true,false);
   assert(x2.has("K1=16 function=signal_A") && x2.has("AZ1 A=32 B=33 active=high pull=external_up_4k7"));
-  assert(!x2.has("AZ2") && !x2.has("K3=") && x2.has("RX=-1 TX=-1 DE_RE=-1 state=disabled"));
+  assert(!x2.has("AZ2") && !x2.has("K3=") && x2.has("RX=25 TX=26 DE_RE=27 state=disabled"));
   auto h = stationX8();
   reportBenchPins(x8,h,true,true,true);
   assert(x8.has("K5=27 function=point_1 state=reserved") && x8.has("AZ2 A=4 B=18 active=high pull=external_up_4k7"));

@@ -15,9 +15,13 @@ Anschlüsse. Die folgende Tabelle hat für die neue Firmware Vorrang.
 | AZ1 A, B | 32, 33 aktiv HIGH mit externem Pull-up | 35, 36 (SVP) aktiv HIGH mit externem Pull-up |
 | AZ2 A, B | entfällt | 4, 18 aktiv HIGH mit externem Pull-up |
 | MAX7219 DIN, CLK, CS | entfällt | 2, 15, 16 |
-| MAX3485 RX, TX, DE und /RE | offen | 34, 17, 19 |
+| MAX3485 RX, TX, DE und /RE | 25, 26, 27 | 34, 17, 19 |
 | MCP23017 SDA, SCL | entfällt | 21, 22 |
 | Konsole TX, RX | 1, 3 | 1, 3 |
+
+Am X2 den MAX3485 mit RO an GPIO25, DI an GPIO26 und DE sowie /RE gemeinsam
+an GPIO27 anschließen. Vorher die frühere Paarungsverdrahtung an diesen Pins
+trennen. `bench_x2` meldet die Zuordnung beim Start und lässt den Bus deaktiviert.
 
 **Vor Umrüstung von v4 die Weichenantriebe trennen.** K3 und K4 sind jetzt
 Signalrelais. K5 gehört zu Weiche 1. GPIO12 muss beim Booten Low bleiben.

@@ -19,6 +19,9 @@ HardwareProfile blockX2() {
   h.relay[1] = output(17);
   h.axle[0] = contact(32);
   h.axle[1] = contact(33);
+  h.rx = pin(25, Level::HIGH_ACTIVE, Startup::UNSET);
+  h.tx = output(26);
+  h.enable = output(27);
   return h;
 }
 
