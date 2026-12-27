@@ -44,11 +44,11 @@ Bei zwei Funktionen steht links vom Schrägstrich der Block und rechts die Einfa
 | Reihe | Links außen | Links innen | ESP32 | Rechts innen | Rechts außen |
 | ---: | ---: | :--- | :---: | ---: | :--- |
 | 1 | 3V3<br>**3,3 V** | GND<br>**Masse** | Antenne | GND<br>**Masse** | G23<br>**Board-LED** |
-| 2 | SVP<br>— | EN<br>**Chip Enable** |  | G22<br>— | TXD<br>**Konsole TX** |
+| 2 | SVP/G36<br>— | EN<br>**Chip Enable** |  | G22<br>— | TXD<br>**Konsole TX** |
 | 3 | G34<br>— | SVN<br>— |  | RXD<br>**Konsole RX** | G21<br>— |
 | 4 | G32<br>**AZ1 A / AZ2 A** | G35<br>— |  | GND<br>**Masse** | G19<br>— |
-| 5 | G25<br>**RS485 RX (RO)** | G33<br>AZ1 B / AZ2 B | ESP32 | G18<br>— | G5<br>— |
-| 6 | G27<br>**RS485 DE und /RE** | G26<br>RS485 TX (DI) |  | G17<br>**K2** **Signal B / Gelb** | G16<br>**K1** **Signal A / Rot-Grün** |
+| 5 | G25<br>**RS485 RX (RO)** | G33<br>**AZ1 B / AZ2** | ESP32 | G18<br>— | G5<br>— |
+| 6 | G27<br>**RS485 DE und /RE** | G26<br>**RS485 TX (DI)** |  | G17<br>**K2** **Signal B / Gelb** | G16<br>**K1** **Signal A / Rot-Grün** |
 | 7 | G12<br>— | G14<br>— |  | G4<br>— | G0<br>— |
 | 8 | SD2<br>Flash | G13<br>— |  | G2<br>— | G15<br>— |
 | 9 | CMD<br>Flash | SD3<br>Flash |  | SD1<br>Flash | SD0<br>Flash |
@@ -61,9 +61,9 @@ K3 und K4 bleiben als Reserve fest mit GPIO25 und GPIO26 verbunden.
 | Reihe | Links außen | Links innen | ESP32 | Rechts innen | Rechts außen |
 | ---: | ---: | :--- | :---: | ---: | :--- |
 | 1 | 3V3<br>**3,3 V** | GND<br>**Masse** | Antenne | GND<br>**Masse** | G23<br>**Board-LED** |
-| 2 | SVP<br>**AZ1 B** | EN<br>**Chip Enable** |  | G22<br>**MCP23017 SCL** | TXD<br>**Konsole TX** |
+| 2 | SVP/G36<br>**AZ-B** | EN<br>**Chip Enable** |  | G22<br>**MCP23017 SCL** | TXD<br>**Konsole TX** |
 | 3 | G34<br>**RS485 RX (RO)** | SVN<br>— |  | RXD<br>**Konsole RX** | G21<br>**MCP23017 SDA** |
-| 4 | G32<br>**K1** **Ausfahrt Rot/Grün** | G35<br>**AZ1 A** |  | GND<br>**Masse** | G19<br>**RS485 DE und /RE** |
+| 4 | G32<br>**K1** **Ausfahrt Rot/Grün** | G35<br>**AZ-A** |  | GND<br>**Masse** | G19<br>**RS485 DE und /RE** |
 | 5 | G25<br>**K3** Reserve | G33<br>**K2** **Ausfahrt Gelb** | ESP32 | G18<br>— | G5<br>— |
 | 6 | G27<br>**K5** **Weiche 1** | G26<br>**K4** Reserve |  | G17<br>**RS485 TX (DI)** | G16<br>**MAX7219 CS** |
 | 7 | G12<br>**K7** **Weiche 3** | G14<br>**K6** **Weiche 2** |  | G4<br>— | G0<br>— |
@@ -76,7 +76,7 @@ K3 und K4 bleiben als Reserve fest mit GPIO25 und GPIO26 verbunden.
 
 Am X2 den MAX3485 mit RO an GPIO25, DI an GPIO26 und DE sowie /RE gemeinsam
 an GPIO27 anschließen. Vorher die frühere Paarungsverdrahtung an diesen Pins
-trennen. `bench_x2` meldet die Zuordnung beim Start und lässt den Bus deaktiviert.
+trennen. `bench_x2` meldet die Zuordnung beim Start und aktiviert UART2 erst mit `rs485 test`.
 
 **Vor Umrüstung von v4 die Weichenantriebe trennen.** K5 gehört zu Weiche 1. GPIO12 muss beim Booten Low bleiben.
 Die Relais sind aktiv High. Der Prüfstand initialisiert am X8 beim Booten nur K1 und K2.

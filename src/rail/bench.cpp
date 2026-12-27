@@ -7,6 +7,8 @@
 #include "profiles.h"
 #include "signals.h"
 #include "matrix_test.h"
+#include "esp_bus.h"
+#include "rs485_test.h"
 
 namespace {
 using namespace rail;
@@ -36,13 +38,26 @@ MainSignal stationSignal(relays,matrix,profile);
 #else
 BlockSignals signals(relays,0); // zero permanently inhibits clearance
 #endif
+EspBusPort rsPort;
+Rs485Test rsTest;
+bool rsReady = false;
+
+void reportRs485() {
+  Serial.printf("uart2 ready=%u RX=%d TX=%d DE_RE=%d\n",unsigned(rsReady),
+                profile.rx.gpio,profile.tx.gpio,profile.enable.gpio);
+  Serial.printf("rs485=%s baud=%u pattern=0x55 duration_ms=%u interval_ms=%u sent=%u\n",
+                rsTest.failed() ? "error" : rsTest.active() ? "test" : "off",
+                unsigned(Rs485Test::baud),unsigned(Rs485Test::duration),
+                unsigned(Rs485Test::interval),rsTest.sent());
+}
+
 diagnostics::Console console;
 bool inputsReady = false, outputsReady = false, relayReady = false;
 #if RAIL_BENCH == 8
 bool entryReady = false, exitReady = false;
-constexpr char commands[] = "gpio axle signals relays matrix [test|off] points relay 1-8|off";
+constexpr char commands[] = "rs485 [test|off] gpio axle signals relays matrix [test|off] points relay 1-8|off";
 #else
-constexpr char commands[] = "gpio axle signals relays relay 1-2|off";
+constexpr char commands[] = "rs485 [test|off] gpio axle signals relays relay 1-2|off";
 #endif
 void status() {
   Serial.printf("event=bench profile=%u locked=1 outputsReady=%u inputsReady=%u\n",
@@ -152,6 +167,23 @@ void stopPulse() {
 bool benchCommand(const char* line) {
   char cmd[16] = {}, arg[8] = {}, extra;
   int fields = sscanf(line,"%15s %7s %c",cmd,arg,&extra);
+  if (!strcmp(cmd,"rs485")) {
+    if (fields == 2 && !strcmp(arg,"test")) {
+      if (!rsReady) rsReady = rsPort.begin(profile,Rs485Test::baud);
+      if (!rsReady) {
+        Serial.println("error=rs485_init_failed");
+        return true;
+      }
+      if (!rsTest.active()) rsTest.start(millis());
+    } else if (fields == 2 && !strcmp(arg,"off")) {
+      rsTest.stop();
+    } else if (fields != 1) {
+      Serial.println("usage: rs485 [test|off]");
+      return true;
+    }
+    reportRs485();
+    return true;
+  }
 #if RAIL_BENCH == 8
   if (!strcmp(cmd,"matrix") && fields > 1) {
     if (fields != 2 || (strcmp(arg,"test") && strcmp(arg,"off"))) {
@@ -234,6 +266,10 @@ void loop() {
   matrixTest.poll(millis());
 #endif
   diagnostics::service(console,commands,handleLine,benchCommand);
+  if (rsTest.active()) {
+    rsTest.poll(rsPort,millis());
+    if (!rsTest.active()) reportRs485();
+  }
   yield();
 }
 #endif

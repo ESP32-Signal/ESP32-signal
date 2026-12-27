@@ -1,3 +1,4 @@
+#include "rs485_test.h"
 #include "axle.h"
 #include "device.h"
 #include "matrix_test.h"
@@ -361,7 +362,42 @@ void gpioReportTests() {
   assert(bus.has("RX=39 TX=17 DE_RE=19 state=active"));
 }
 
+void rs485Tests() {
+  struct Port : BusPort {
+    bool blocked = false, reject = false;
+    unsigned writes = 0;
+    bool receive(uint8_t&) override { return false; }
+    bool busy() const override { return blocked; }
+    bool transmit(const Packet& p) override {
+      assert(!blocked && p.size == 1 && p.bytes[0] == 0x55);
+      ++writes;
+      return !reject;
+    }
+  } port;
+  Rs485Test test;
+  test.poll(port,0);
+  assert(!port.writes);
+  const Millis start = UINT32_MAX-10;
+  test.start(start);
+  for (Millis i = 0; i <= 10000; ++i) test.poll(port,start+i);
+  assert(!test.active() && !test.failed() && port.writes == 5000 && test.sent() == 5000);
+  port.blocked = true;
+  test.start(10000);
+  test.poll(port,10000);
+  assert(test.active() && !test.sent());
+  port.blocked = false;
+  test.poll(port,10001);
+  test.stop();
+  test.poll(port,10005);
+  assert(!test.active() && port.writes == 5001);
+  port.reject = true;
+  test.start(10006);
+  test.poll(port,10006);
+  assert(!test.active() && test.failed() && !test.sent());
+}
+
 int main() {
+  rs485Tests();
   gpioReportTests();
   axleTests();
   signalTests();

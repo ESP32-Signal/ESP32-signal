@@ -72,6 +72,24 @@ Ladeimpuls auf GPIO16 (CS) zu erwarten. GPIO2 führt die Daten (DIN).
 Nach vier Sekunden werden beide Anzeigen wieder dunkel. `matrix off` bricht
 sofort ab. Der Test lässt die Relais unverändert und die Achszählung läuft weiter.
 
+### RS485-Ausgang mit dem Oszilloskop prüfen
+
+Nur mit `bench_x2` oder `bench_x8` am isolierten Prüfstand verwenden.
+Vor dem Start vom Anlagenbus trennen. Der Test sendet Rohbytes ohne Token.
+Ein zweites Modul ist für die Messung nicht erforderlich.
+
+| Konsole (115200 Baud) | Funktion |
+| --- | --- |
+| `rs485` | UART2-Pins, Status und Anzahl der gesendeten Bytes anzeigen |
+| `rs485 test` | Zehn Sekunden lang etwa alle 2 ms ein Byte `0x55` mit 19200 Baud, 8N1 senden |
+| `rs485 off` | Keine weiteren Bytes senden. Ein laufendes Byte wird abgeschlossen. |
+
+Am X2 auf GPIO27, am X8 auf GPIO19 (DE und /RE) triggern. TX liegt am
+X2 auf GPIO26 und am X8 auf GPIO17. Das Wechselmuster dauert pro Byte
+etwa 521 µs, die Bitzeit beträgt 52 µs. A und B am MAX3485 differenziell
+messen. `sent` zählt vom UART-Treiber angenommene Bytes und bestätigt
+keinen Empfang. Nach dem Test bleibt UART2 im Empfangsbetrieb.
+
 ### Signalrelais direkt testen
 
 **Nur am vom Fahrbetrieb getrennten Prüfstand verwenden.** Der Test schaltet
