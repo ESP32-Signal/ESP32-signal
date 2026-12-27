@@ -1,4 +1,5 @@
 #include "line_fixture.h"
+#include "profiles.h"
 namespace {
 struct Line {
   TestWire<5> wire;
@@ -12,12 +13,12 @@ struct Line {
     run(1800);
   }
   void start(int i, uint32_t boot) {
-    Config c = fixture(i);
+    Config c = i == 1 ? exampleEntryX2() : fixture(i);
     axle[i] = AxleSnapshot{};
     axle[i].boot = boot;
     axle[i].valid = true;
     assert(bus[i].begin(c,boot,now));
-    assert(sections[i].begin(c,Mode::SIMULATION,bus[i].generation()));
+    assert(sections[i].begin(c,c.hardware.mode,bus[i].generation()));
   }
   void run(unsigned duration) {
     while (duration--) {

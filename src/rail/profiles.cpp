@@ -25,6 +25,34 @@ HardwareProfile blockX2() {
   return h;
 }
 
+Config exampleEntryX2() {
+  Config c;
+  c.hardware = blockX2(); // Same wiring, K1 red/green and K2 yellow.
+  c.role = ModuleType::ENTRY_SIGNAL;
+  c.address = 2;
+  c.line = 9;
+  c.station = 10;
+  c.stationEnd = 1;
+  c.counter = 102;
+  c.ends[0] = 1;
+  c.ends[1] = 5;
+  c.peerCount = 5;
+  for (unsigned i = 0; i < c.peerCount; ++i) c.peers[i] = i+1;
+  for (unsigned i = 0; i < 2; ++i) {
+    auto& s = c.adjacent[i];
+    s.id = i+1;
+    s.type = i ? SectionType::LINE_BLOCK : SectionType::SHUNTING_SECTION;
+    s.neighbor = s.owner = i ? 3 : 1;
+    s.neighborCounter = i ? 103 : 101;
+    s.localIn = i ? Inbound::TOWARD_B : Inbound::TOWARD_A;
+    s.remoteIn = i ? Inbound::TOWARD_A : Inbound::TOWARD_B;
+  }
+  c.debounce = 5;
+  c.passage = 2000;
+  c.freshness = 1200;
+  return c;
+}
+
 HardwareProfile stationX8() {
   HardwareProfile h;
   h.id = relayX8;
@@ -36,8 +64,6 @@ HardwareProfile stationX8() {
   }
   h.axle[0] = contact(35);
   h.axle[1] = contact(36);
-  h.entryAxle[0] = contact(4);
-  h.entryAxle[1] = contact(18);
   h.rx = pin(34, Level::HIGH_ACTIVE, Startup::UNSET);
   h.tx = output(17);
   h.enable = output(19);

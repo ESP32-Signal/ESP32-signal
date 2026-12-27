@@ -30,7 +30,6 @@ const HardwareProfile profile = block ? blockX2() : stationX8();
 RelayBank relays(io,profile);
 ContactInput contactA(io,profile.axle[0]), contactB(io,profile.axle[1]);
 #if RAIL_BENCH == 8
-ContactInput entryA(io,profile.entryAxle[0]), entryB(io,profile.entryAxle[1]);
 Max7219 matrix(io,profile), entryMatrix(io,profile,SignalSide::ENTRY);
 MatrixTest matrixTest(entryMatrix,matrix);
 MainSignal stationSignal(relays,matrix,profile);
@@ -64,7 +63,6 @@ void setup() {
   // LM393 boards provide their own 4.7 kOhm pull-ups.
   inputsReady = contactA.begin() && contactB.begin();
 #if RAIL_BENCH == 8
-  inputsReady = entryA.begin() && entryB.begin() && inputsReady;
   const bool matrixReady = entryReady && exitReady && !stationSignal.failed();
   outputsReady = relayReady && matrixReady;
 #else
@@ -127,9 +125,9 @@ struct BenchCounter {
                     id,current,faultName(counter.fault()),counter.fault() == AxleFault::NONE ? "-" : atFault);
   }
 };
-BenchCounter& counter(unsigned index) {
-  static BenchCounter counters[block ? 1 : 2];
-  return counters[index];
+BenchCounter& counter() {
+  static BenchCounter local;
+  return local;
 }
 
 constexpr uint32_t pulseMs = 1000;
@@ -196,13 +194,12 @@ bool benchCommand(const char* line) {
 bool handleLine(const char* cmd) {
   if (!strcmp(cmd,"status")) status();
   else if (!strcmp(cmd,"axle")) {
-    counter(0).report(1);
-    if (!block) counter(1).report(2);
+    counter().report(1);
   } else if (!strcmp(cmd,"gpio")) {
     if (!inputsReady) Serial.println("contacts=unavailable");
-    else for (unsigned i = 0; i < (block ? 1u : 2u); ++i) {
-      auto pins = i ? profile.entryAxle : profile.axle;
-      Serial.printf("AZ%u GPIO%d=%d GPIO%d=%d active=%s\n",i+1,pins[0].gpio,
+    else {
+      const auto* pins = profile.axle;
+      Serial.printf("AZ1 GPIO%d=%d GPIO%d=%d active=%s\n",pins[0].gpio,
                     digitalRead(pins[0].gpio),pins[1].gpio,digitalRead(pins[1].gpio),
                     pins[0].active == Level::HIGH_ACTIVE ? "high" : "low");
     }
@@ -232,12 +229,7 @@ bool handleLine(const char* cmd) {
 
 void loop() {
   if (testRelay && uint32_t(millis() - pulseStart) >= pulseMs) stopPulse();
-  if (inputsReady) {
-    counter(0).poll(1,contactA,contactB);
-#if RAIL_BENCH == 8
-    counter(1).poll(2,entryA,entryB);
-#endif
-  }
+  if (inputsReady) counter().poll(1,contactA,contactB);
 #if RAIL_BENCH == 8
   matrixTest.poll(millis());
 #endif

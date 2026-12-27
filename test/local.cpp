@@ -231,7 +231,7 @@ void deviceTests() {
     assert(bench.prepareBenchRelay(n));
   }
   Pins inputs;
-  for (const auto& pin : {h.axle[0],h.axle[1],h.entryAxle[0],h.entryAxle[1]}) {
+  for (const auto& pin : h.axle) {
     ContactInput contact(inputs,pin);
     if (pin.gpio >= 34) assert(!contact.begin(true));
     assert(contact.begin() && contact.read() == off);
@@ -349,7 +349,7 @@ void gpioReportTests() {
   assert(!x2.has("AZ2") && !x2.has("K3=") && x2.has("RX=25 TX=26 DE_RE=27 state=disabled"));
   auto h = stationX8();
   reportBenchPins(x8,h,true,true,true);
-  assert(x8.has("K5=27 function=point_1 state=reserved") && x8.has("AZ2 A=4 B=18 active=high pull=external_up_4k7"));
+  assert(x8.has("K5=27 function=point_1 state=reserved") && !x8.has("AZ2"));
   assert(x8.has("AZ1 A=35 B=36 active=high pull=external_up_4k7"));
   assert(x8.has("DIN=2 CLK=15 CS=16") && x8.has("SDA=21 SCL=22 state=reserved"));
   h.rx.gpio = 39;

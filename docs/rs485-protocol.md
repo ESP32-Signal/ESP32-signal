@@ -1,5 +1,18 @@
 # RS-485 – Protokollversion 3
 
+## Einfahrt X2 als eigener Teilnehmer
+
+`pio run -e bench_entry_x2` baut den Prüfstand mit `exampleEntryX2()`
+in src/rail/profiles.cpp. Beispielring 1–5, Strecke 9, Bahnhof 10, Ende 1.
+Adresse 2 meldet sich als ENTRY_SIGNAL an. Der lokale Achszähler 102
+liefert abwechselnd AXLE_COUNTER_STATUS für den Verschubbereich 1
+(zum Bahnhof 1, Richtung A) und den Streckenblock 2 (zum Blockposten 3,
+Richtung B). Beide Meldungen verwenden denselben Zählstand.
+Vor Anschluss Ring, Adressen und [Verdrahtung](../GPIO.md) prüfen.
+An der Konsole mit 115200 Baud `status`, `axle` und `bus` prüfen.
+Eine Passage A→B muss B einmal erhöhen, B→A entsprechend A.
+SIGNAL_COMMAND wird im Prüfstand verworfen. Die Relais bleiben auf Halt.
+
 ## Leitung und Rahmen
 
 Alle Teilnehmer verwenden dieselbe geordnete Adressliste und Baudrate

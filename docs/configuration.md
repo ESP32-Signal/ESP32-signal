@@ -1,4 +1,9 @@
-# Konfiguration v6
+# Konfiguration v7
+
+Version 7 entfernt das zweite lokale Kontaktpaar aus dem Hardwareprofil.
+Ältere Datensätze für alle Rollen neu erzeugen. Der Bahnhof hat nur AZ1
+und bezieht AZ2 über die erste Abschnittsgrenze vom Einfahrmodul.
+Das RS485-Protokoll bleibt bei Version 3.
 
 Version 6 ergänzt die [Stellpultzuordnung](control-panel.md) und die
 Rolle CONTROL_PANEL. Datensätze neu erzeugen. Ohne neue Pulte bleiben

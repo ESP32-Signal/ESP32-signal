@@ -3,8 +3,8 @@
 Am Bahnhofsende übernimmt RouteManager den Aufruf von DirectionManager::poll.
 Die übrigen Teilnehmer verwenden weiterhin DirectionManager. Die Signale
 und Matrizen werden lokal über zwei MainSignal-Instanzen für EXIT und ENTRY
-angesteuert. Für AZ2 und die Abschnittsbilanz gilt noch die Bustopologie
-aus Phase 4. Die Station prüft die beiden Grenzmeldungen des angrenzenden
+angesteuert. Die Station liest AZ1 lokal und übernimmt AZ2 aus den
+RS485-Grenzmeldungen des Einfahrmoduls. Sie prüft die beiden Grenzmeldungen des angrenzenden
 Streckenblocks einschließlich Zählstellen, Richtung, Historie, Sitzung
 und Ereignisnummer. Unbestätigte Daten liefern keine Freimeldung.
 

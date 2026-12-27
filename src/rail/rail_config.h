@@ -2,7 +2,7 @@
 #include "frame.h"
 
 namespace rail {
-constexpr uint16_t schema = 6;
+constexpr uint16_t schema = 7;
 constexpr unsigned maxPanels = 4, maxPeers = 32, maxRoutes = 16, maxPoints = 3;
 
 enum class Level : uint8_t { UNSET, LOW_ACTIVE, HIGH_ACTIVE };
@@ -25,7 +25,7 @@ struct HardwareProfile {
   bool dualSignal = false, entryFirst = false;
   uint8_t entryRotation = 0, entryBrightness = 4;
   bool entryMirror = true;
-  Pin entryAxle[2], sda, scl;
+  Pin sda, scl;
   uint8_t mcpAddress = 0;
   struct McpContacts { uint8_t straight, diverging, free; } mcp[maxPoints] = {};
   Pin relay[8], axle[2], rx, tx, enable, data, clock, select;

@@ -1,4 +1,4 @@
-#if !defined(RAIL_BENCH) && !defined(RAIL_BUS_BENCH) && !defined(RAIL_PANEL_BENCH)
+#if !defined(RAIL_BENCH) && !defined(RAIL_BUS_BENCH) && !defined(RAIL_PANEL_BENCH) && !defined(RAIL_ENTRY_X2)
 #include <Arduino.h>
 #include "rail_config.h"
 #include "serial_debug.h"

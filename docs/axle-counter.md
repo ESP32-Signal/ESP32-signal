@@ -116,8 +116,10 @@ zu überprüfen. Ein freier Abschnitt allein stellt kein Signal auf Fahrt.
 
 ## Diagnose am Prüfstand
 
-Bei `bench_x2` ist A GPIO32 und B GPIO33. Beim `bench_x8` liegen
-AZ1 auf GPIO35/36 und AZ2 auf GPIO4/18. Alle Kontakte sind aktiv HIGH.
+Bei `bench_x2` ist A GPIO32 und B GPIO33. `bench_x8` liest ausschließlich
+AZ1 an GPIO35/36 ein. AZ2 liegt am Einfahrmodul `bench_entry_x2` auf
+GPIO32/33 und wird über RS485 gemeldet. Der lokale X8-Prüfstand hat
+keinen Busbetrieb. Alle Kontakte sind aktiv HIGH.
 In Ruhe muss `gpio` zweimal 0 zeigen. `axle` zeigt mit A und B die
 kumulierten Achsen je Fahrtrichtung. In der Zeile `event=contacts` steht
 `active` für die aktuell betätigten Kontakte und `activeAtFault` für

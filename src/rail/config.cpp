@@ -32,7 +32,7 @@ bool validProfile(const Config& c, Mode mode) {
   }
   if (!pin(h.axle[0], Startup::UNSET) ||
       !pin(h.axle[1], Startup::UNSET)) return false;
-  if ((h.id == relayX2 && c.role != ModuleType::BLOCK_POST) ||
+  if ((h.id == relayX2 && c.role != ModuleType::BLOCK_POST && c.role != ModuleType::ENTRY_SIGNAL) ||
       (h.id == relayX8 && c.role != ModuleType::STATION)) return false;
   if (h.dualSignal != (c.role == ModuleType::STATION)) return false;
   unsigned channels = c.role == ModuleType::STATION ? 8 : (h.id == relayX2 ? 2 : 4);
@@ -40,8 +40,6 @@ bool validProfile(const Config& c, Mode mode) {
     bool drive = c.role == ModuleType::STATION && i >= 4 && i <= 6;
     if (!pin(h.relay[i], drive ? Startup::ISOLATED : Startup::INACTIVE)) return false;
   }
-  if (c.role == ModuleType::STATION &&
-      (!pin(h.entryAxle[0], Startup::UNSET) || !pin(h.entryAxle[1], Startup::UNSET))) return false;
   if (h.mcpAddress && (h.mcpAddress < 0x20 || h.mcpAddress > 0x27 ||
       !pin(h.sda, Startup::INACTIVE) || !pin(h.scl, Startup::INACTIVE))) return false;
   bool ports[16] = {};
@@ -59,7 +57,7 @@ bool validProfile(const Config& c, Mode mode) {
     if (!pin(a.straight, Startup::UNSET) || !pin(a.diverging, Startup::UNSET) ||
         !pin(a.free, Startup::UNSET)) return false;
   }
-  return c.role == ModuleType::BLOCK_POST ||
+  return h.id == relayX2 || c.role == ModuleType::BLOCK_POST ||
          (h.data.active == Level::HIGH_ACTIVE && h.clock.active == Level::HIGH_ACTIVE &&
           h.select.active == Level::HIGH_ACTIVE && pin(h.data, Startup::INACTIVE) && pin(h.clock, Startup::INACTIVE) &&
           pin(h.select, Startup::INACTIVE));

@@ -49,10 +49,14 @@ Config fixture(ModuleType role) {
 }
 
 int main() {
+  auto entryDevice = exampleEntryX2();
+  assert(validate(entryDevice,Mode::DEVICE) == Error::OK);
+  entryDevice.hardware.axle[0] = entryDevice.hardware.rx;
+  assert(validate(entryDevice,Mode::DEVICE) == Error::PROFILE);
   auto x8 = fixture(ModuleType::STATION);
   x8.hardware = stationX8();
   assert(validate(x8,Mode::DEVICE) == Error::OK);
-  x8.hardware.entryAxle[0] = x8.hardware.axle[0];
+  x8.hardware.axle[1] = x8.hardware.axle[0];
   assert(validate(x8,Mode::DEVICE) == Error::PROFILE);
   x8.hardware = stationX8();
   x8.hardware.mcp[0].free = x8.hardware.mcp[0].straight;

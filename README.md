@@ -9,7 +9,7 @@ Phase 5 ergänzt die [Streckenerlaubnis](docs/direction-management.md).
 Phase 6 verwaltet [Fahrstraßen](docs/route-management.md) und Weichenverriegelungen.
 Das [Gleisbildstellpult](docs/control-panel.md) ergänzt die physische
 Zweitastenbedienung mit simulierten 32-Kanal-Baugruppen.
-Für den gemeinsamen Betrieb sind Konfiguration v6 und Busprotokoll v3 nötig.
+Für den gemeinsamen Betrieb sind Konfiguration v7 und Busprotokoll v3 nötig.
 Die Simulation mit fünf bis sieben Teilnehmern läuft über `make check`.
 
 | Befehl | Ergebnis |

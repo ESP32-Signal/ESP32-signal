@@ -19,13 +19,10 @@ void reportBenchPins(Port& out, const HardwareProfile& h, bool relayReady,
     out.printf("gpio K%u=%d function=%s state=%s\n",i+1,h.relay[i].gpio,
                h.dualSignal ? station[i] : block[i],state);
   }
-  for (unsigned i = 0; i < (h.dualSignal ? 2u : 1u); ++i) {
-    const auto* pins = i ? h.entryAxle : h.axle;
-    const bool high = pins[0].active == Level::HIGH_ACTIVE;
-    out.printf("gpio AZ%u A=%d B=%d active=%s pull=external_up_4k7 state=%s\n",i+1,
-               pins[0].gpio,pins[1].gpio,high ? "high" : "low",
-               inputsReady ? "active" : "disabled");
-  }
+  const auto* pins = h.axle;
+  out.printf("gpio AZ1 A=%d B=%d active=%s pull=external_up_4k7 state=%s\n",
+             pins[0].gpio,pins[1].gpio,pins[0].active == Level::HIGH_ACTIVE ? "high" : "low",
+             inputsReady ? "active" : "disabled");
   if (h.dualSignal) {
     out.printf("gpio MAX7219 DIN=%d CLK=%d CS=%d state=%s\n",
                h.data.gpio,h.clock.gpio,h.select.gpio,matrixReady ? "active" : "disabled");

@@ -6,7 +6,7 @@ Rollen, Version, Adressen, Grenzen, Teilnehmerzahl, Abschnitte, Zeitparameter,
 Profiltrennung, doppelte Pins, Weichenanforderungen, Konfliktsymmetrie,
 Zeitüberlauf, simulierte Ausgänge, Eingänge und Byteübertragung.
 
-Alle ESP32-Ziele mit `pio run -e rail -e bench_x2 -e bench_x8 -e bench_bus -e bench_panel` kompilieren.
+Alle ESP32-Ziele mit `pio run -e rail -e bench_x2 -e bench_x8 -e bench_entry_x2 -e bench_bus -e bench_panel` kompilieren.
 Ein Build umfasst keinen Upload und keine elektrische Prüfung.
 
 ## Geplante Prüfungen
@@ -49,7 +49,8 @@ noch aus.
    bis zum manuellen Test abgefallen bleiben. Am X8 müssen beide Matrizen dunkel bleiben.
    Mit dem [Relaistest](../README.md#signalrelais-direkt-testen) jedes
    Relais einzeln prüfen (X2 K1–K2, X8 K1–K8). Nach einer Sekunde muss es wieder abfallen.
-3. Kontakte A, beide, B, frei und die umgekehrte Reihenfolge durchlaufen.
+3. Am X8 müssen `gpio` und `axle` nur AZ1 (GPIO35/36) anzeigen.
+   GPIO4 und GPIO18 bleiben unbeschaltet. Kontakte A, beide, B, frei und die umgekehrte Reihenfolge durchlaufen.
    Pro Passage muss seq einmal steigen. A zuerst zählt Richtung B.
    Testwerte 5 ms Entprellung und 2000 ms Passage sind unbestätigt.
 4. Überlappung und kürzeste Impulse für beide Spurweiten messen. Serielle
