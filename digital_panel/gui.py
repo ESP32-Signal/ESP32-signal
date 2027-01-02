@@ -1,12 +1,13 @@
-"""Read-only Qt Quick panel. Run with python -m digital_panel.gui."""
+"""Offline Qt Quick panel. Run with python -m digital_panel.gui."""
 import argparse
 from pathlib import Path
 from time import monotonic_ns
 
-from PySide6.QtCore import QObject, Property, QTimer, QUrl, Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtCore import QEvent, Qt, QObject, Property, QTimer, QUrl, Signal
+from PySide6.QtGui import QEventPoint, QGuiApplication
 from PySide6.QtQuick import QQuickView
 
+from .controls import GROUPS, Gesture
 from .model import Panel, load_plan
 
 HERE = Path(__file__).parent
@@ -70,16 +71,88 @@ class Display(QObject):
             self.changed.emit()
 
 
-def create_view(panel, preview=False):
-    view = QQuickView()
+class PanelView(QQuickView):
+    recognized = Signal(object)
+
+    def __init__(self, panel, preview, dev_mouse):
+        super().__init__()
+        self.gesture = Gesture(panel, preview)
+        self.dev_mouse = dev_mouse
+        self.mouse = {}
+        self.touch = {}
+        self.hold = QTimer(self)
+        self.hold.setInterval(10)
+        self.hold.timeout.connect(self.evaluate)
+
+    def evaluate(self):
+        contacts = {**self.mouse, **self.touch}
+        if self.mouse and self.touch:
+            self.gesture.stop("Eingabearten nicht mischen")
+        intent = self.gesture.update(contacts, monotonic_ns() / 1_000_000)
+        root = self.rootObject()
+        root.setProperty("pressed", list(contacts.values()))
+        root.setProperty("feedback", self.gesture.message)
+        if self.gesture.intent is None:
+            self.hold.stop()
+        elif not self.hold.isActive():
+            self.hold.start()
+        if intent:
+            self.recognized.emit(intent)
+
+    def key_at(self, position):
+        root = self.rootObject()
+        key = root.hit(position.x(), position.y())
+        if key in self.gesture.panel.plan.elements:
+            root.setProperty("selected", list(self.gesture.panel.plan.elements).index(key))
+        return key
+
+    def event(self, event):
+        kind = event.type()
+        if not hasattr(self, "gesture") or not self.rootObject():
+            return super().event(event)
+        if kind in (QEvent.TouchCancel, QEvent.WindowDeactivate, QEvent.Hide, QEvent.Resize):
+            if self.touch or self.mouse:
+                self.gesture.stop("Abgebrochen")
+                self.touch.clear()
+                self.mouse.clear()
+                self.evaluate()
+            return super().event(event)
+        if kind in (QEvent.TouchBegin, QEvent.TouchUpdate, QEvent.TouchEnd):
+            if kind != QEvent.TouchBegin and not self.touch:
+                return True
+            for point in event.points():
+                identity = (event.pointingDevice().systemId(), point.id())
+                if point.state() == QEventPoint.Released:
+                    self.touch.pop(identity, None)
+                else:
+                    self.touch[identity] = self.key_at(point.position())
+            self.evaluate()
+            event.accept()
+            return True
+        if (self.dev_mouse and kind in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease,
+                                        QEvent.MouseButtonDblClick)
+                and event.source() == Qt.MouseEventNotSynthesized):
+            button = event.button()
+            if kind == QEvent.MouseButtonRelease:
+                self.mouse.pop(button, None)
+            else:
+                self.mouse[button] = self.key_at(event.position())
+            self.evaluate()
+            return True
+        return super().event(event)
+
+
+def create_view(panel, preview=False, dev_mouse=False):
+    view = PanelView(panel, preview, dev_mouse)
     view.display_model = Display(panel)
     plan = panel.plan
-    view.setInitialProperties(dict(displayModel=view.display_model, edges=view.display_model.edges,
+    view.setInitialProperties(dict(groups=list(GROUPS), devMouse=dev_mouse, displayModel=view.display_model, edges=view.display_model.edges,
                                    station=plan.station, line=plan.line, preview=preview))
     view.setResizeMode(QQuickView.SizeRootObjectToView)
     view.setSource(QUrl.fromLocalFile(str(HERE / "Panel.qml")))
     if view.status() != QQuickView.Ready:
         raise RuntimeError("Panel.qml konnte nicht geladen werden")
+    view.evaluate()
     view.setTitle("Digitales Stellpult")
     return view
 
@@ -90,13 +163,14 @@ def main():
     mode.add_argument("--plan", type=Path, help="JSON-Spurplan")
     mode.add_argument("--preview", action="store_true", help="Statisches Beispielbild")
     parser.add_argument("--fullscreen", action="store_true")
+    parser.add_argument("--dev-mouse", action="store_true", help="Maustasten als Kontakte")
     args = parser.parse_args()
     try:
         panel = make_panel(load_plan(args.plan or HERE / "example.json"), args.preview)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     app = QGuiApplication([])
-    view = create_view(panel, args.preview)
+    view = create_view(panel, args.preview, args.dev_mouse)
     if args.fullscreen:
         view.showFullScreen()
     else:

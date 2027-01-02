@@ -7,6 +7,24 @@ Rectangle {
     required property int station
     required property int line
     required property bool preview
+    required property var groups
+    required property bool devMouse
+    property var pressed: []
+    property string feedback: ""
+    function hit(x, y) {
+        let found = ""
+        for (let list of [nodes, pads]) {
+            for (let i = 0; i < list.count; ++i) {
+                let item = list.itemAt(i)
+                let box = item.hitBox
+                if (box.contains(box.mapFromItem(root, x, y))) {
+                    if (found) return ""
+                    found = item.keyName
+                }
+            }
+        }
+        return found
+    }
     property int selected: 0
     readonly property var rows: displayModel ? displayModel.rows : []
     readonly property var detail: rows[selected] || ({})
@@ -52,7 +70,7 @@ Rectangle {
         anchors.centerIn: parent
         scale: Math.min(root.width / width, root.height / height)
         Label { x: 40; y: 29; text: "Bahnhof " + station + "   /   Strecke " + line; font.pixelSize: 27; font.bold: true }
-        Caption { x: 700; y: 39; text: "NUR ANZEIGE  ·  BUS OFFLINE" }
+        Caption { x: 620; y: 39; text: (devMouse ? "ENTWICKLUNG · MAUS" : "MULTITOUCH") + "  ·  BUS OFFLINE" }
         Rectangle {
             x: 985; y: 25; width: 255; height: 42; radius: 6
             color: preview ? "#513b22" : "#233342"
@@ -76,9 +94,18 @@ Rectangle {
                 }
             }
             Repeater {
+                id: nodes
                 model: root.rows
                 Item {
                     id: node
+                    property alias hitBox: area
+                    property string keyName: modelData.name
+                    Rectangle {
+                        anchors.fill: area
+                        radius: 8
+                        color: "#295968"
+                        visible: root.pressed.includes(node.keyName)
+                    }
                     required property int index
                     required property var modelData
                     readonly property string kind: modelData.kind
@@ -132,6 +159,7 @@ Rectangle {
                         color: "#62dafa"; visible: node.modelData.order !== "–"
                     }
                     MouseArea {
+                        id: area
                         anchors.centerIn: parent; width: node.direction ? 260 : 66; height: 94
                         onClicked: root.selected = node.index
                         cursorShape: Qt.PointingHandCursor
@@ -140,7 +168,28 @@ Rectangle {
             }
         }
         Row {
-            x: 40; y: 493; spacing: 35
+            x: 40; y: 481; spacing: 12
+            Repeater {
+                id: pads
+                model: root.groups
+                Rectangle {
+                    id: pad
+                    required property string modelData
+                    property string keyName: "@" + modelData
+                    readonly property Item hitBox: pad
+                    width: 108; height: 54; radius: 7
+                    color: root.pressed.includes(keyName) ? "#29728a" : "#233545"
+                    border.color: root.preview ? "#599ab2" : "#425361"
+                    Label { anchors.centerIn: parent; text: pad.modelData; font.bold: true }
+                }
+            }
+            Label {
+                height: 54; width: 460; elide: Text.ElideRight
+                text: root.feedback; color: "#62dafa"; font.pixelSize: 20
+            }
+        }
+        Row {
+            x: 40; y: 550; spacing: 35
             Repeater {
                 model: [["UNKNOWN","?  Unbekannt"],["FREE","F  Frei"],["OCCUPIED","B  Belegt"],
                         ["FAULT","!  Störung"],["MOVING","Übergang"],["UNKNOWN","–  Unüberwacht"]]
@@ -152,9 +201,9 @@ Rectangle {
             Label { text: "●  Auftrag offen"; color: "#62dafa" }
         }
         Rectangle {
-            x: 40; y: 548; width: 1200; height: 134; radius: 10; color: "#1c2b39"
+            x: 40; y: 592; width: 1200; height: 110; radius: 10; color: "#1c2b39"
             Row {
-                x: 26; y: 28
+                x: 26; y: 21
                 Repeater {
                     model: [["DIAGNOSE",detail.title + " " + detail.name],["QUELLE",detail.source],
                             ["IST",detail.label],["SOLL",detail.target],["AUFTRAG",detail.order]]

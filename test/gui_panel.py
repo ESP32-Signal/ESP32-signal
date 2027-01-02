@@ -15,8 +15,8 @@ class ViewTest(unittest.TestCase):
         cls.app = QGuiApplication([])
         cls.plan = load_plan(HERE / "example.json")
 
-    def show(self, model, preview=False):
-        self.view = create_view(model, preview)
+    def show(self, model, preview=False, dev_mouse=False):
+        self.view = create_view(model, preview, dev_mouse)
         self.addCleanup(self.view.close)
         self.view.show()
         self.assertTrue(QTest.qWaitForWindowExposed(self.view))
@@ -52,3 +52,46 @@ class ViewTest(unittest.TestCase):
         now = self.plan.freshness_ms
         QTest.qWait(180)
         self.assertNotIn("Frei", [r["label"] for r in display.rows])
+
+    def test_touch(self):
+        self.show(make_panel(self.plan, True), True)
+        intents = []
+        self.view.recognized.connect(intents.append)
+        device = QTest.createTouchDevice()
+        touch = QTest.touchEvent(self.view, device)
+        touch.press(0, QPoint(662, 191)).commit()
+        touch.stationary(0).press(1, QPoint(85, 191)).commit()
+        QTest.qWait(350)
+        self.assertEqual([i.action for i in intents], ["ROUTE"])
+        touch.release(0, QPoint(662, 191)).release(1, QPoint(85, 191)).commit()
+        touch.press(0, QPoint(94, 508)).press(1, QPoint(210, 287)).commit()
+        QTest.qWait(200)
+        self.assertEqual([i.action for i in intents], ["ROUTE", "WGT"])
+        touch.release(0, QPoint(94, 508)).release(1, QPoint(210, 287)).commit()
+
+    def test_mouse_requires_flag(self):
+        for enabled in (False, True):
+            self.show(make_panel(self.plan, True), True, enabled)
+            intents = []
+            self.view.recognized.connect(intents.append)
+            QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(662, 191))
+            QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(85, 191))
+            QTest.qWait(220)
+            QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(85, 191))
+            QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(85, 191))
+            self.assertEqual(len(intents), int(enabled))
+            self.view.close()
+
+    def test_slide_off_cancels(self):
+        self.show(make_panel(self.plan, True), True)
+        intents = []
+        self.view.recognized.connect(intents.append)
+        device = QTest.createTouchDevice()
+        touch = QTest.touchEvent(self.view, device)
+        touch.press(0, QPoint(662, 191)).press(1, QPoint(85, 191)).commit()
+        touch.stationary(0).move(1, QPoint(450, 380)).commit()
+        touch.stationary(0).move(1, QPoint(85, 191)).commit()
+        QTest.qWait(230)
+        self.assertEqual(intents, [])
+        self.assertTrue(self.view.gesture.locked)
+        touch.release(0, QPoint(662, 191)).release(1, QPoint(85, 191)).commit()

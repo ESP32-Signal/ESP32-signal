@@ -43,6 +43,7 @@ class PanelTest(unittest.TestCase):
             data = json.loads(EXAMPLE.read_text())
             data["elements"].pop(0)
             data.pop("layout")
+            data.pop("routes")
             path.write_text(json.dumps(data))
             self.assertNotIn("G1", load_plan(path).elements)
 
@@ -105,3 +106,14 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(p.state("S1"), State())
         self.assertFalse(p.update(1, "S1", "FREI"))
         self.assertEqual(p.state("B4").actual, "OCCUPIED")
+
+    def test_invalid_routes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "plan.json"
+            for change in ({"id": 2}, {"end": "G2"}, {"start": "W2"},
+                           {"end": "AZ101"}, {"start": "missing"}):
+                data = json.loads(EXAMPLE.read_text())
+                data["routes"][0].update(change)
+                path.write_text(json.dumps(data))
+                with self.assertRaises(ValueError):
+                    load_plan(path)

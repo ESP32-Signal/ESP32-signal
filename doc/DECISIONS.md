@@ -27,3 +27,13 @@ Modellpläne ohne Positionen bleiben lesbar. PySide6-Essentials wird nur
 für die Anzeige und den separaten GUI-Test benötigt. Der statische
 Vorschaumodus bleibt vom normalen Start getrennt. Messungen auf dem Pi
 und die Prüfung eigener Layouts stehen aus. Siehe [Phase 3](DIGITAL_PANEL.md#phase-3).
+
+## 2027-01-02 – Zweitastenbedienung im digitalen Stellpult
+
+Für [Issue #1](https://github.com/ESP32-Signal/ESP32-signal/issues/1) erfasst
+Qt die Kontakt-IDs am Fenster. Die lokale Gestenerkennung verwendet eine
+monotone Uhr unabhängig von der angehaltenen Vorschauzeit. Zwei Kontakte
+müssen mindestens 150 ms auf denselben Tasten bleiben. Nach Auslösung oder
+ungültiger Kombination müssen alle Kontakte enden. Der Mausersatz benötigt
+`--dev-mouse`. Die [Phase 4](DIGITAL_PANEL.md#phase-4) liefert lokale
+Bedienwünsche. Zuordnung zum Bus und Prüfung mit USB-Touch bleiben offen.
