@@ -1,4 +1,4 @@
-# Digitales Stellpult – Phasen 1 bis 3
+# Digitales Stellpult – Phasen 1 bis 4
 
 Stand 02.01.2027 zu [Issue #1](https://github.com/ESP32-Signal/ESP32-signal/issues/1).
 Das Modell lässt sich auf dem Entwicklungsrechner ohne Qt, GPIO oder serielle
@@ -76,8 +76,8 @@ print(panel.state("B2"))
 
 3. Umgesetzt in [Phase 3](#phase-3). Qt Quick zeigt Bahnhof und Strecke zusammen, unterscheidet unbekannt,
    Störung, Ist und Soll. Speicher und Latenz früh messen.
-4. Start/Ziel und Gruppenaktionen an gültige Kombinationen binden,
-   nach einmaliger Auslösung alle Kontakte abwarten. Maus nur im Entwicklungsmodus.
+4. [Phase 4](#phase-4) prüft Start/Ziel und Gruppenaktionen.
+   Nach einmaliger Auslösung alle Kontakte abwarten. Maus nur im Entwicklungsmodus.
 5. Simulation speist dieselbe Schnittstelle mit Zugbewegungen und Fehlern.
 6. USB und UART mit konfigurierbarem Gerätepfad und Richtungssteuerung
    an [Protokoll v3](../docs/rs485-protocol.md) anbinden. Vorzugsweise
@@ -175,3 +175,64 @@ keine betriebliche Anzeige.
 `make check-gui` bestand mit zwei Offscreen-Tests für Vorschau,
 Diagnoseauswahl, F11 und zeitabhängige Rückmeldungen. Keine Prüfung
 an einem physischen Display oder Touchscreen.
+
+## Phase 4
+
+Die Vorschau erkennt lokale Bedienwünsche. Das Signal `PanelView.recognized`
+liefert einmalig ein `Intent` mit Aktion, Objekt-ID und Beschreibung.
+Die Anzeige „Test“ bestätigt nur die Geste. Es gibt keine Übertragung,
+Fahrtfreigabe, Änderung der Istwerte oder Bestätigung durch den Bahnhof.
+Ohne `--preview` ist die Bedienung mangels Synchronisierung gesperrt.
+
+### Ausprobieren
+
+In der [Python-Umgebung aus Phase 3](#phase-3) starten.
+
+```sh
+python3 -m digital_panel.gui --preview
+python3 -m digital_panel.gui --preview --dev-mouse
+```
+
+Auf dem Touchscreen S2 und G1 in beliebiger Reihenfolge berühren.
+Beide mindestens 150 ms gleichzeitig halten. Die Anzeige meldet einmal
+„Test · Fahrstraße 1 · S2 → G1“. Erst nach vollständigem Loslassen
+eine neue Kombination beginnen. Für die Weichenprobe WGT und W2 verwenden.
+
+Im ausdrücklich aktivierten Entwicklungsmodus die linke Maustaste auf S2
+gedrückt halten, den Zeiger auf G1 bewegen und zusätzlich die rechte Taste
+halten. Jede Taste bleibt ihrem Druckort zugeordnet. Im Normalmodus dient
+die Maus ausschließlich zur Diagnose.
+
+| Tasten | Lokaler Bedienwunsch |
+| --- | --- |
+| Signal und konfiguriertes Ziel | Fahrstraße |
+| WGT und Weiche | Weiche umstellen |
+| WSpT oder WESpT und Weiche | Manuelle Sperre setzen oder aufheben |
+| HaGT und Signal | Halt anfordern |
+| FRT und Startsignal | Fahrstraße des Starts zurücknehmen |
+| RWT und Richtung | Richtungswechsel anfordern |
+
+Im Beispiel hat W1 einen offenen Auftrag. R9 zeigt eine Räumrichtung.
+Beide sind deshalb für neue Aufträge gesperrt. Die Gleise G1–G3 dienen
+als Zieltasten ohne Freinachweis. Die optionale JSON-Liste `routes`
+verknüpft eine eindeutige ID (1–65535) mit `start` (Signal) und `end`
+(Gleis, Richtung oder Verschubbereich). Jedes Paar darf einmal vorkommen.
+Das Präfix @ ist für Gruppentasten reserviert. Die IDs sind lokale Beispiele.
+Vor der Busanbindung müssen Fahrstraßen, Rücknahmen, Verschlüsse und
+Richtungsziele mit der Stationskonfiguration abgeglichen werden.
+
+### Abnahme zu Kriterium 4
+
+`make check` bestand mit neun C++-Suiten und elf Python-Tests.
+Geprüft wurden unter anderem 149 und 150 ms, beide Reihenfolgen,
+Dauerkontakt, vollständiges Loslassen, Kontaktwechsel, dritte Berührung,
+ungültige Kombinationen, alle sechs Gruppen, Verlust der Rückmeldung
+und ungültige Pläne. `make check-gui` bestand mit fünf Offscreen-Tests.
+Synthetische Qt-Touchereignisse prüften zwei getrennte Kontakt-IDs,
+Start/Ziel, WGT und Abrutschen mit Rückkehr. Der Mausersatz wurde mit und
+ohne Entwicklungsschalter geprüft. Bei Abbruch, Fokusverlust oder
+Größenänderung wird die laufende Geste verworfen.
+
+Kriterium 4 ist auf Softwareebene geprüft. Echte Mehrfingereingabe,
+Treiberverhalten und Latenz am Zielgerät bleiben Teil von Kriterium 8.
+Kriterium 9 ist um die Bedienung ergänzt. Übrige Kriterien wie in Phase 3.

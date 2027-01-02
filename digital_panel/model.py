@@ -44,6 +44,7 @@ class Element:
 
 @dataclass(frozen=True)
 class Plan:
+    routes: MappingProxyType
     line: int
     station: int
     freshness_ms: int
@@ -54,7 +55,7 @@ class Plan:
 def load_plan(path):
     with open(path, encoding="utf-8") as file:
         data = json.load(file, object_pairs_hook=unique_object)
-    require(isinstance(data, dict) and set(data) - {"layout"} == {
+    require(isinstance(data, dict) and set(data) - {"layout", "routes"} == {
         "version", "line", "station", "freshness_ms", "elements"}, "fields")
     require(positive(data["version"], 1), "version")
     for key in ("line", "station", "freshness_ms"):
@@ -67,7 +68,7 @@ def load_plan(path):
         require(isinstance(row, dict) and set(row) == {
             "name", "kind", "id", "source", "next"}, "element fields")
         name, kind, number = row["name"], row["kind"], row["id"]
-        require(isinstance(name, str) and name.strip() and name not in elements, "name")
+        require(isinstance(name, str) and name.strip() and not name.startswith("@") and name not in elements, "name")
         require(isinstance(kind, str) and kind in VALUES, name)
         limit = {"point": 3, "signal": 2, "track": 255}.get(kind, 65535)
         identity = ("section" if kind in ("block", "shunt") else kind, number)
@@ -105,7 +106,20 @@ def load_plan(path):
                     and tuple(pos) not in positions, name)
             positions.add(tuple(pos))
             layout[name] = tuple(pos)
-    return Plan(data["line"], data["station"], data["freshness_ms"],
+    routes = {}
+    definitions = data.get("routes", [])
+    require(isinstance(definitions, list), "routes")
+    for route in definitions:
+        require(isinstance(route, dict) and set(route) == {"id", "start", "end"}, "route")
+        start, end = route["start"], route["end"]
+        require(all(isinstance(n, str) and n in elements for n in (start, end)), "route keys")
+        require(elements[start].kind == "signal" and
+                elements[end].kind in ("track", "direction", "shunt"), "route types")
+        pair = frozenset((start, end))
+        require(positive(route["id"]) and route["id"] not in routes
+                and pair not in routes.values(), "duplicate route")
+        routes[route["id"]] = pair
+    return Plan(MappingProxyType(routes), data["line"], data["station"], data["freshness_ms"],
                 MappingProxyType(elements), MappingProxyType(layout))
 
 
