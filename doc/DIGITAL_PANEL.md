@@ -180,7 +180,7 @@ an einem physischen Display oder Touchscreen.
 
 Die Vorschau erkennt lokale Bedienwünsche. Das Signal `PanelView.recognized`
 liefert einmalig ein `Intent` mit Aktion, Objekt-ID und Beschreibung.
-Die Anzeige „Test“ bestätigt nur die Geste. Es gibt keine Übertragung,
+Die Anzeige „Erkannt“ bestätigt nur die Geste. Es gibt keine Übertragung,
 Fahrtfreigabe, Änderung der Istwerte oder Bestätigung durch den Bahnhof.
 Ohne `--preview` ist die Bedienung mangels Synchronisierung gesperrt.
 
@@ -194,8 +194,10 @@ python3 -m digital_panel.gui --preview --dev-mouse
 ```
 
 Auf dem Touchscreen S2 und G1 in beliebiger Reihenfolge berühren.
-Beide mindestens 150 ms gleichzeitig halten. Die Anzeige meldet einmal
-„Test · Fahrstraße 1 · S2 → G1“. Erst nach vollständigem Loslassen
+Beide mindestens 150 ms gleichzeitig halten. Die Anzeige meldet
+beim ersten Versuch „Erkannt #1 · Fahrstraße 1 · S2 → G1“. Die beiden
+Tasten bleiben violett umrandet. Der Zähler steigt mit jeder erkannten
+Kombination. Die statische Vorschau verändert weder Signal noch Weichenlage. Erst nach vollständigem Loslassen
 eine neue Kombination beginnen. Für die Weichenprobe WGT und W2 verwenden.
 
 Im ausdrücklich aktivierten Entwicklungsmodus die linke Maustaste auf S2

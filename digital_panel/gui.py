@@ -78,6 +78,7 @@ class PanelView(QQuickView):
         super().__init__()
         self.gesture = Gesture(panel, preview)
         self.dev_mouse = dev_mouse
+        self.test_count = 0
         self.mouse = {}
         self.touch = {}
         self.hold = QTimer(self)
@@ -91,7 +92,18 @@ class PanelView(QQuickView):
         intent = self.gesture.update(contacts, monotonic_ns() / 1_000_000)
         root = self.rootObject()
         root.setProperty("pressed", list(contacts.values()))
-        root.setProperty("feedback", self.gesture.message)
+        if intent:
+            self.test_count += 1
+            root.setProperty("testCount", self.test_count)
+            root.setProperty("testKeys", list(contacts.values()))
+        elif contacts and not self.gesture.locked:
+            root.setProperty("testKeys", [])
+        message = self.gesture.message
+        if self.dev_mouse and self.mouse and self.gesture.enabled and not self.gesture.locked:
+            if len(self.mouse) == 1:
+                key = next(iter(self.mouse.values())).lstrip("@")
+                message = f"{key} gehalten · zweite Maustaste drücken"
+        root.setProperty("feedback", message)
         if self.gesture.intent is None:
             self.hold.stop()
         elif not self.hold.isActive():
@@ -113,6 +125,7 @@ class PanelView(QQuickView):
         if kind in (QEvent.TouchCancel, QEvent.WindowDeactivate, QEvent.Hide, QEvent.Resize):
             if self.touch or self.mouse:
                 self.gesture.stop("Abgebrochen")
+                self.rootObject().setProperty("testKeys", [])
                 self.touch.clear()
                 self.mouse.clear()
                 self.evaluate()

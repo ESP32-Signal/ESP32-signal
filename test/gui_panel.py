@@ -75,11 +75,25 @@ class ViewTest(unittest.TestCase):
             intents = []
             self.view.recognized.connect(intents.append)
             QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(662, 191))
+            QTest.mouseMove(self.view, QPoint(85, 191))
             QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(85, 191))
             QTest.qWait(220)
             QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(85, 191))
             QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(85, 191))
             self.assertEqual(len(intents), int(enabled))
+            root = self.view.rootObject()
+            self.assertEqual(root.property("confirmed"), enabled)
+            self.assertEqual(root.property("testCount"), int(enabled))
+            if enabled:
+                self.assertIn("S2 → G1", root.property("feedback"))
+                QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(94, 508))
+                self.assertIn("WGT gehalten", root.property("feedback"))
+                QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(210, 287))
+                QTest.qWait(220)
+                QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(210, 287))
+                QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(210, 287))
+                self.assertEqual(root.property("testCount"), 2)
+                self.assertIn("WGT · W2", root.property("feedback"))
             self.view.close()
 
     def test_slide_off_cancels(self):

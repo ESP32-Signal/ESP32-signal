@@ -88,5 +88,5 @@ class Gesture:
                 self.since = now_ms
                 self.message = "Gemeinsam halten …"
             elif now_ms - self.since >= OVERLAP_MS:
-                self.stop("Test · " + candidate.description)
+                self.stop(candidate.description)
                 return candidate

@@ -10,6 +10,9 @@ Rectangle {
     required property var groups
     required property bool devMouse
     property var pressed: []
+    property int testCount: 0
+    property var testKeys: []
+    readonly property bool confirmed: testKeys.length > 0
     property string feedback: ""
     function hit(x, y) {
         let found = ""
@@ -101,10 +104,14 @@ Rectangle {
                     property alias hitBox: area
                     property string keyName: modelData.name
                     Rectangle {
-                        anchors.fill: area
+                        anchors.centerIn: parent
+                        width: area.width; height: node.kind === "track" ? 36 : 52
                         radius: 8
-                        color: "#295968"
-                        visible: root.pressed.includes(node.keyName)
+                        color: root.pressed.includes(node.keyName) ? "#295968" : "transparent"
+                        border.width: 3
+                        border.color: root.confirmed ? "#d1a2ff" : "#62dafa"
+                        visible: root.pressed.includes(node.keyName) ||
+                                 (root.confirmed && root.testKeys.includes(node.keyName))
                     }
                     required property int index
                     required property var modelData
@@ -119,7 +126,7 @@ Rectangle {
                         width: node.direction ? 260 : 62; height: node.kind === "track" ? 32 : 50
                         anchors.centerIn: parent
                         radius: 7; color: "transparent"; border.width: 2; border.color: "#62dafa"
-                        visible: root.selected === node.index
+                        visible: root.selected === node.index && !root.testKeys.includes(node.keyName)
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -179,13 +186,24 @@ Rectangle {
                     readonly property Item hitBox: pad
                     width: 108; height: 54; radius: 7
                     color: root.pressed.includes(keyName) ? "#29728a" : "#233545"
-                    border.color: root.preview ? "#599ab2" : "#425361"
+                    readonly property bool marked: root.confirmed && root.testKeys.includes(keyName)
+                    border.width: marked ? 3 : 1
+                    border.color: marked ? "#d1a2ff" : root.preview ? "#599ab2" : "#425361"
                     Label { anchors.centerIn: parent; text: pad.modelData; font.bold: true }
                 }
             }
-            Label {
-                height: 54; width: 460; elide: Text.ElideRight
-                text: root.feedback; color: "#62dafa"; font.pixelSize: 20
+            Rectangle {
+                height: 54; width: 480; radius: 7
+                color: root.confirmed ? "#50356e" : "#203343"
+                Label {
+                    anchors.centerIn: parent
+                    width: parent.width - 18
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    font.pixelSize: 19; font.bold: true
+                    text: root.confirmed ? "Erkannt #" + root.testCount + " · " + root.feedback
+                                         : root.feedback
+                }
             }
         }
         Row {
