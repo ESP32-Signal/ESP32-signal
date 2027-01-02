@@ -169,28 +169,33 @@ Rectangle {
                                    node.actual === "FREE" ? (node.activePath ? "#ffbd35" : "#faf6dc") : "#50514d"
                         }
                     }
-                    Rectangle {
+                    Item {
                         objectName: "signal-" + node.keyName
                         visible: node.isSignal
-                        x: -34; y: node.facesRight ? 11 : -33
-                        width: 68; height: 22; radius: 5; color: "#171b1b"
+                        x: -32; y: node.facesRight ? 11 : -33
+                        width: 64; height: 22
                         rotation: node.facesRight ? 0 : 180
                         Rectangle {
-                            x: 5; y: 5; width: 12; height: 12; radius: 6
-                            color: node.actual === "HALT" ? "#ff443d" :
-                                   node.actual === "FREI" || node.actual === "FREI_REDUCED" ?
-                                   "#47f5a1" : node.actual === "SHUNTING" ? "white" : "#555953"
+                            objectName: "foot-" + node.keyName
+                            x: 1; y: 4; width: 4; height: 14; color: "#171b1b"
                         }
+                        Rectangle { x: 4; y: 9; width: 25; height: 4; color: "#171b1b" }
                         Rectangle {
-                            x: 21; y: 5; width: 12; height: 12; radius: 6
-                            color: node.actual === "FREI_REDUCED" ? "#ffdb45" : "#454742"
-                        }
-                        Label {
-                            x: 38; y: -2; text: "➜"; font.pixelSize: 21; color: "#f6f6eb"
-                        }
-                        Label {
-                            x: 10; y: 1; text: "?"; visible: node.actual === "UNKNOWN"
-                            rotation: node.facesRight ? 0 : 180; font.bold: true
+                            x: 25; y: 1; width: 38; height: 20; radius: 9; color: "#171b1b"
+                            Rectangle {
+                                x: 4; y: 4; width: 12; height: 12; radius: 6
+                                color: node.actual === "HALT" ? "#ff443d" :
+                                       node.actual === "FREI_REDUCED" ? "#ffdb45" : "#454742"
+                            }
+                            Rectangle {
+                                x: 22; y: 4; width: 12; height: 12; radius: 6
+                                color: node.actual === "FREI" || node.actual === "FREI_REDUCED" ?
+                                       "#47f5a1" : node.actual === "SHUNTING" ? "white" : "#454742"
+                            }
+                            Label {
+                                anchors.centerIn: parent; text: "?"; visible: node.actual === "UNKNOWN"
+                                rotation: node.facesRight ? 0 : 180; font.bold: true
+                            }
                         }
                     }
                     Rectangle {
@@ -203,14 +208,24 @@ Rectangle {
                                    node.actual === "UNKNOWN" ? "#626561" : "#ff9d24"
                         }
                     }
+                    Loader {
+                        active: node.direction
+                        sourceComponent: DirectionField {
+                            actual: node.actual
+                            name: node.keyName
+                            down: node.held
+                            pending: node.modelData.order !== "–"
+                        }
+                    }
                     MosaicKey {
-                        visible: node.kind === "point" || node.kind === "track" || node.direction
-                        x: node.direction ? -106 : -12; y: -12
+                        visible: node.kind === "point" || node.kind === "track"
+                        x: -12; y: -12
                         down: node.held
                         marking: node.kind === "point" ? "#363934" : "#c94238"
                     }
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
+                        visible: !node.direction
                         y: node.isSignal && !node.facesRight ? 11 : -33
                         width: tag.implicitWidth + 10; height: 19; color: "#f3f1e7"
                         Label {
@@ -220,11 +235,11 @@ Rectangle {
                         }
                     }
                     Label {
-                        visible: !node.isSignal
+                        visible: !node.isSignal && !node.direction
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.horizontalCenterOffset: node.kind === "point" ? 12 : 0
-                        y: node.direction ? -9 : node.kind === "point" ? 21 : 16
-                        font.pixelSize: node.direction ? 16 : node.kind === "point" ? 11 : 12; font.bold: true
+                        y: node.kind === "point" ? 21 : 16
+                        font.pixelSize: node.kind === "point" ? 11 : 12; font.bold: true
                         color: node.actual === "OCCUPIED" || node.actual === "FAULT" ? "#981f18" : "#242a27"
                         text: node.train ? "ZUG" : node.locked ? "Sperre" :
                               node.actual === "UNKNOWN" ? (node.modelData.label === "Unüberwacht" ? "–" : "?") :
@@ -232,11 +247,11 @@ Rectangle {
                     }
                     Rectangle {
                         x: 24; y: -29; width: 11; height: 11; radius: 6
-                        color: "#00657e"; visible: node.modelData.order !== "–"
+                        color: "#00657e"; visible: !node.direction && node.modelData.order !== "–"
                     }
                     MouseArea {
                         id: area
-                        anchors.centerIn: parent; width: node.direction ? 236 : 76; height: 72
+                        anchors.centerIn: parent; width: 76; height: 72
                         onClicked: root.selected = node.index
                         cursorShape: Qt.PointingHandCursor
                     }

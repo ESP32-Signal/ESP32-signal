@@ -109,7 +109,7 @@ def load_plan(path):
         for name, pos in layout.items():
             require(isinstance(pos, list) and len(pos) == 2
                     and all(type(n) is int for n in pos)
-                    and 65 <= pos[0] <= 1215 and 75 <= pos[1] <= 305
+                    and 65 <= pos[0] <= 1240 and 75 <= pos[1] <= 305
                     and tuple(pos) not in positions, name)
             positions.add(tuple(pos))
             layout[name] = tuple(pos)

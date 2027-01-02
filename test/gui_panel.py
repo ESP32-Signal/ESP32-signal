@@ -10,6 +10,12 @@ from digital_panel.model import Panel, load_plan
 from digital_panel.simulation import Simulation
 
 
+def items(item):
+    yield item
+    for child in item.childItems():
+        yield from items(child)
+
+
 class ViewTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -141,18 +147,39 @@ class ViewTest(unittest.TestCase):
     def test_signal_positions_and_keys(self):
         root = self.show(make_panel(self.plan, True), True)
 
-        def items(item):
-            yield item
-            for child in item.childItems():
-                yield from items(child)
-
         heads = {item.objectName(): item for item in items(root) if item.isVisible()}
         for name, angle in (("S1", 0), ("S2", 180)):
             head = heads["signal-" + name]
             self.assertEqual(head.rotation(), angle)
+            foot = heads["foot-" + name]
+            self.assertLess(foot.width(), foot.height())
+            self.assertLess(foot.x(), head.width() / 2)
             if angle == 0:
                 self.assertGreater(head.y(), 6)
             else:
                 self.assertLess(head.y() + head.height(), -6)
             x, y = self.plan.layout[name]
             self.assertEqual(root.hit(x, 93 + y + head.y() + head.height() / 2), name)
+
+    def test_direction_field(self):
+        panel = Panel(self.plan, lambda: 0)
+        root = self.show(panel, dev_mouse=True, simulation=Simulation(panel))
+        x, y = self.plan.layout["R9"]
+        y += 93
+        self.assertEqual(root.hit(x + 24, y + 22), "R9")
+        self.assertEqual(root.hit(x - 80, y), "B4")
+        self.assertEqual(root.hit(x + 80, y), "AZ105")
+        QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(660, 504))
+        QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(x + 24, y + 22))
+        QTest.qWait(220)
+        self.assertIn("RWT · R9", root.property("feedback"))
+        QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(x + 24, y + 22))
+        QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(660, 504))
+        self.view.display_model.timer.stop()
+        for value in ("B_TO_A", "A_TO_B", "NEUTRAL", "DRAIN_A_TO_B", "DRAIN_B_TO_A",
+                      "CHANGE_PENDING", "FAULT", "UNKNOWN"):
+            panel.update(1, "R9", value, synced=True)
+            self.view.display_model.refresh()
+            lamps = {item.objectName(): item.property("lit") for item in items(root)
+                     if item.objectName() in ("toA", "toB")}
+            self.assertEqual(lamps, {"toA": value == "B_TO_A", "toB": value == "A_TO_B"})
