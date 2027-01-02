@@ -1,62 +1,126 @@
-# ESP32-signal
+# ESP32-Signalanlage für die Gartenbahn
 
-ESP32-Signal ist eine Signalsteuerung für die Eisenbahn. Sie bietet ein Blocksignalsystem auf Basis von Blockbausteinen, die mit einem ESP32 betrieben werden. Die Kommunikation zwischen den Bausteinen erfolgt über dsa ESP-NOW Protokoll. Die Kommunikation verläuft über ESP-NOW immer zwischen den benachbarten Blöcken. 
+Entwicklungs- und Testsystem für 5 und 7¼ Zoll. **Keine zugelassene
+Eisenbahnsicherungstechnik.** Phase 2 enthält die lokalen Steuerungen
+für Blockposten, Einfahrt und Bahnhofsende. Das Fahrdienstleiterpult hat eine
+eigene Rolle. Phase 3 ergänzt den RS-485-Transport und die Bussimulation.
+Phase 4 verwaltet Streckenblöcke, Verschubbereiche und Weichenabschnitte.
+Phase 5 ergänzt die [Streckenerlaubnis](docs/direction-management.md).
+Phase 6 verwaltet [Fahrstraßen](docs/route-management.md) und Weichenverriegelungen.
+Das [Gleisbildstellpult](docs/control-panel.md) ergänzt die physische
+Zweitastenbedienung mit simulierten 32-Kanal-Baugruppen.
+Für den gemeinsamen Betrieb sind Konfiguration v7 und Busprotokoll v3 nötig.
+Die Simulation mit fünf bis sieben Teilnehmern läuft über `make check`.
 
-## Funktion
+| Befehl | Ergebnis |
+| --- | --- |
+| `make check` | Native Tests mit GNU Make und einem C++14-Compiler |
+| `pio run` | Standardziel rail für ESP32 mit Arduino |
+| `pio run -e bench_panel` | Stellpultprüfstand mit seriellen Tastenmasken und LED-Ausgabe |
+| `pio run -e bench_bus` | RS-485-Prüfprogramm, Adresse und Pins zunächst gesperrt |
+| `pio run -e bench_x2 -e bench_x8` | Lokale Prüfstandziele für die vorhandenen Platinen |
 
-Die Bahnstrecke zwischen zwei Bahnhöfen ist in Blöcke geteilt. An den Blockgrenzen befinden sich die Blockbausteine, die zwei Signale für die beiden Fahrtrichtungen betreiben, sowie die vorbeifahrenden Achsen mit einem Achszähler erfassen.
+Alle Ziele melden bei 115200 Baud zuerst ihren PlatformIO-Namen, etwa
+`event=boot firmware=bench_x2`. Das Standardziel rail meldet danach `event=startup error=8 locked=1 outputs=disabled`.
+Es fehlt bewusst ein Gerätespeicher mit geprüfter Konfiguration. Die Firmware
+initialisiert keine Anlagenanschlüsse. Elektrische Ausgangszustände beim
+Booten sind damit nicht garantiert.
 
-Die Strecke kann für eine Fahrtrichtung beantragt werden. Das erfolt über eine Taste am ersten Blockbaustein durch den Fahrtdiensleiter. Die Fahrtrichtung wird festgelegt, wenn keine Zugfahrt für die Gegenrichtung beantragt wurde und die Strecke frei von Zügen ist.
+Die Prüfstandziele `bench_x2` und `bench_x8` setzen alle Signalrelais auf Halt und protokollieren
+Achsen seriell. Das X8 löscht zusätzlich beide Matrizen. Vor Verwendung
+die [geänderte Belegung](GPIO.md) und den [Testplan](docs/test-plan.md)
+prüfen. Keine Freigabe und keine Weichenbewegung im Prüfstandprogramm.
 
-Das Blocksignal an der Einfahrt in einen Block darf nur Frei anzeigen, wenn die Fahrtrichtung festgelegt ist und sich kein Zug im Block befindet. Der Zustand wird über die Achszähler ermittelt. Die gezählten Achsen bei der Einfahrt in den Block und bei der Ausfahrt = Einfahrt in den nächten Block müssen übereinstimmen. Dann gilt der Block als frei und das Signal darf Frei zeigen.
+## Serielle Diagnose
 
-Ein Blocksignal geht nur in die Freistellung, wenn ein Zug in den davor liegende Block einfährt (Vorblock). Der Vorblock wird registriert und das Signal auf Frei gestellt, sobald es zulässig ist.
+Für alle fünf Ziele den Monitor mit `pio device monitor -b 115200` öffnen.
+Befehle mit Enter abschicken (CR, LF oder CRLF). Beim Start erscheinen
+Firmwarekennung, Neustartursache und GPIO-Belegung. Die Zahlen sind GPIO-Nummern.
+`-1` bedeutet nicht zugewiesen. `active` bezeichnet einen initialisierten
+Anschluss, unabhängig vom aktuellen Pegel. `reserved` und `disabled`
+kennzeichnen ungenutzte oder deaktivierte Anschlüsse. Nur der Relaistest auf den Prüfständen schaltet Relais direkt.
 
-Fährt ein Zug in einen Block ein, fällt das Blocksignal sofort auf Halt. Der Block ist gesperrt. Hat der Zug den Block am Ende gänzlich verlassen, indem alle Achsen über den Achszähler gefahren sind, wird der Block wieder freigegeben. Das Signal bleibt solange auf Halt bis der nächsten Vorblock empfangen wird oder davor schon ein Vorblock registriert wurde.
+| Gemeinsamer Befehl | Ausgabe |
+| --- | --- |
+| `help`, `status` | Verfügbare Befehle und Modulstatus |
+| `resetreason` | Letzte Neustartursache, etwa `brownout` oder `power_on` |
+| `heap`, `uptime` | Laufzeit in ms, freier und minimaler freier Heap in Byte |
+| `log debug` | Laufzeit und Heap alle fünf Sekunden, periodische Prüfstandmeldungen einschalten |
+| `log off` | Periodische Ausgaben ausschalten. Achsereignisse und Antworten bleiben aktiv. |
 
-## Signale
+| Ziel | Zusätzliche Abfragen |
+| --- | --- |
+| `bench_x2`, `bench_x8` | `gpio` zeigt Kontaktpegel (X2 und X8 aktiv HIGH), `axle` Zähler, Teilpassage und Fehler je Zählstelle. `signals` zeigt die Signalrelais, `relays` alle Relais. |
+| `bench_x8` | `matrix` meldet Initialisierung und Sollzustand beider Anzeigen. `points` zeigt die deaktivierten Weichenantriebe. |
+| `bench_bus` | `bus` zeigt Kommunikationsstatistik, `gpio` die UART2-Pinzuordnung. |
+| `bench_panel` | `gpio` zeigt Tasten- und LED-Masken, `panel` den Bedienstatus, `bus` die Statistik. `signals`, `points` und `routes` zeigen den synchronisierten Stationszustand. Die [Hex-Eingaben](docs/control-panel.md) bleiben verfügbar. |
+| `rail` | Bei gesperrtem Start melden die Abfragen inaktiver Treiber `unavailable`. |
 
-Die Signale können drei Begriffe zeigen:
+### Beide X8-Matrizen testen
 
-- rotes Licht = Halt
-- grünes Licht = Frei
-- gelbes Licht = Frei mit Geschwindigkeitsbegrenzung
+Am getrennten Prüfstand in der seriellen Konsole von `bench_x8` mit 115200 Baud
+`matrix test` eingeben. Zwei Sekunden lang zeigt die Einfahrt **E** und die
+Ausfahrt **A**. Danach erscheinen auf beiden Anzeigen für je eine Sekunde
+ein Schachbrettmuster und sein Negativ. Prüfe, ob jede LED einmal leuchtet
+und einmal dunkel bleibt. Die MAX7219 liefern keine Rückmeldung.
 
-Blocksignale besitzten immer nur die Begriffe Halt und Frei. Ausfahrts- und Einfahrtssignale eines Bahnhofes können auch den dritten Begriff zeigen, wenn Weichen in die Ablenkung (in den Bogen) befahren werden.
+Für die Messung am Oszilloskop sendet der Test alle 10 ms ein Datenpaket
+(`refresh_ms=10` in der Startmeldung). Auf die steigende Flanke von GPIO15
+(CLK) triggern. Pro Paket sind 16 Gruppen mit je 32 Takten und jeweils einem
+Ladeimpuls auf GPIO16 (CS) zu erwarten. GPIO2 führt die Daten (DIN).
 
-## Achszähler
+Nach vier Sekunden werden beide Anzeigen wieder dunkel. `matrix off` bricht
+sofort ab. Der Test lässt die Relais unverändert und die Achszählung läuft weiter.
 
-Die Achszähler bestehen aus zwei Kontakten, die in kurzem Abstand hintereinander am Gleis angeordnet sind. Rollt ein Rad vorbei, wird das Rad und die Fahrtrichtung erkannt. Der Zähler zählt entsprechend der Fahrtrichtung hinauf oder herunter. Wird vom nächsten Blockbaustein ein Rückblock erhalten, wird der Zähler auf Null gesetzt.
+### RS485-Ausgang mit dem Oszilloskop prüfen
 
-Jeweils zwei Achszähler arbeiten zusammen. Der Zähler am Beginn des Blocks und der Zähler für den nächsten Block müssen die gleiche Anzahl an Achsen zählen. Nur dann gilt der Block als frei von Fahrzeugen.
+Nur mit `bench_x2` oder `bench_x8` am isolierten Prüfstand verwenden.
+Vor dem Start vom Anlagenbus trennen. Der Test sendet Rohbytes ohne Token.
+Ein zweites Modul ist für die Messung nicht erforderlich.
 
-Der Zählvorgang in einem Blockbaustein beginnt bei Null, wenn der Block frei war und ein Zug einfährt. Es wird sofort der Vorblock gesendet. Der Baustein sendet die Achsanzahl zum nächsten Block.
+| Konsole (115200 Baud) | Funktion |
+| --- | --- |
+| `rs485` | UART2-Pins, Status und Anzahl der gesendeten Bytes anzeigen |
+| `rs485 test` | Zehn Sekunden lang etwa alle 2 ms ein Byte `0x55` mit 19200 Baud, 8N1 senden |
+| `rs485 off` | Keine weiteren Bytes senden. Ein laufendes Byte wird abgeschlossen. |
 
-Ein Rückblock wird vom nächsten Baustein gesendet, wenn dessen Achszähler die gleiche Achsanzahl gezählt hat. Der Zähler wird somit auf Null gestellt und der Block ist frei.
+Am X2 auf GPIO27, am X8 auf GPIO19 (DE und /RE) triggern. TX liegt am
+X2 auf GPIO26 und am X8 auf GPIO17. Das Wechselmuster dauert pro Byte
+etwa 521 µs, die Bitzeit beträgt 52 µs. A und B am MAX3485 differenziell
+messen. `sent` zählt vom UART-Treiber angenommene Bytes und bestätigt
+keinen Empfang. Nach dem Test bleibt UART2 im Empfangsbetrieb.
 
-## Fahrtrichtung
+### Signalrelais direkt testen
 
-An beiden Streckenenden gibt es eine Bedienung, um die Strecke (Fahrtrichtung) beantragen zu können. Eine mehrfarbige LED zeigt den Zustand an.
+**Nur am vom Fahrbetrieb getrennten Prüfstand verwenden.** Der Test schaltet
+das Relais unabhängig von der Signalsteuerung. Ein angeschlossenes Signal
+kann trotz `locked=1` Fahrt zeigen. Vorher die [Belegung](GPIO.md) prüfen
+und Weichenantriebe trennen.
 
-- LED gelb: Die Strecke ist frei und keine Fahrtrichtung ist beantragt.
-- LED grün: (am Startbahnhof): Die Strecke ist festgelegt und kann befahren werden. An das erste Signal (Ausfahrtssignal) wird ein Vorblock geschickt.
-- LED grün blinkend: (am Startbahnhof): Die Strecke wurde für die Gegenrichtung beantragt. Nachdem der letzte Zug die Strecke verlassen hat, wird die Fahrtrichtung umgekehrt.
+- `relay 1` schaltet K1 für 1000 ms ein. Auf `bench_x2` sind die Nummern
+  1 und 2 zulässig, auf `bench_x8` die Nummern 1 bis 8.
+  K5–K7 schalten die Weichenrelais, K3, K4 und K8 die Reserve. Die Firmware kann
+  nicht erkennen, ob die Antriebe getrennt sind.
+- `relay off` beendet den laufenden Impuls vorzeitig.
+- `relays` zeigt während des Tests `target=TEST` und die GPIO-Pegel.
+  Beim X8 erscheinen K3–K8 bis zum ersten Einzeltest als `unused`.
+  Danach bleibt der jeweilige Ausgang im Ruhezustand LOW.
 
-- LED rot: (am Zielbahnhof): Die Strecke ist in die Gegenrichtung festgelegt.
-- LED rot blinkend: (am Zielbahnhof): Die gesperrte Strecke wurde beantragt. Die Fahrtrichtung wird umgedreht und festgelegt, sobald der letzte Zug die Strecke verlassen hat. 
+Ein weiterer Start während des Impulses meldet `error=relay_busy` und
+verlängert den Test nicht. Die Konsole meldet Ein- und Ausschalten mit
+`event=relay`. Die Achszählung läuft weiter.
 
-Haben alle Züge die Strecke verlassen, fällt die Strekce in den LED gelb-Modus.
+GPIO-Pegel liefern keine Rückmeldung über die mechanische Relaisstellung.
+Die MAX7219 melden das sichtbare Bild nicht zurück. Die numerischen
+Fehlercodes der Achszähler sind in [AxleFault](src/rail/axle.h) definiert.
 
-Mit einer Löschtaste kann vom Startbahnhof die eigene Fahrtrichtung wieder freigegeben werden, wenn sich auf der Strecke kein Zug befindet.
+Kein Modul benötigt ein OLED.
+GPIO21 und GPIO22 bleiben beim neuen X8 für den MCP23017 vorgesehen.
 
-## Weichen
+## Dokumentation
 
-In die Ausfahrt und Einfahrt der Bahnhöfe können bis zu vier Weichen integriert werden. In dem Fall gibt es eine Gleistaste für jedes Gleis und eine Streckentaste. Eine Ausfahrt wird durch gleichzeitiges Drücken der Gleistaste und der Streckentaste gestellt, eine Einfahrt durch die Einfahrtsignaltaste und die Gleistaste. Die Fahrtrichtung wird dementsprechend beantragt.
-
-Die Zuortnung der Weichenstellungen zu den Fahrstraßen erfolgt über ein Webservice, dass auf den ESP32_Relais_X8 Bausteinen läuft.
-
-## Hardware
-
-Die Blockbausteine laufen auf einer ESP32_Relay_X2 Platine mit zwei Relais für die Signale der beiden Fahrtrichtungen.
-
-Die Ausfahrts- und Einfahrtssignale laufen auf einer ESP32_Relais_X8 Platine. Vier Relais sind jeweils für die Signale (Halt - Frei/Frei-langsam) bestimmt, die vier weiteren Relais können jeweils eine Weiche stellen.
+- [Architektur der RS-485-Firmware](docs/architecture.md)
+- [Konfiguration](docs/configuration.md), [Hardware](docs/hardware.md) und [Verdrahtung](docs/wiring.md)
+- [Achszählung](docs/axle-counter.md) und [RS-485](docs/rs485-protocol.md)
+- [Streckenerlaubnis](docs/direction-management.md) und [Fahrstraßen](docs/route-management.md)
+- [Testplan](docs/test-plan.md), [offene Entscheidungen](docs/open-issues.md) und [Änderungen](CHANGELOG.md)

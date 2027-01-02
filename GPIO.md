@@ -1,80 +1,102 @@
 # GPIO-Belegung
 
-Jede Liste gehört zu einem Baustein. Ein GPIO hat darin genau eine Funktion.
+## Eigenständige Einfahrt X2
 
-Tasten und Achszähler schließen nach Masse. High zieht ein Relais an. Die Status-LED an GPIO23 leuchtet aktiv High. Das Bahnhofsmodul schaltet die Weichen- und Signalrelais. Das Blockmodul schaltet seine Signalrelais nicht.
+Für `bench_entry_x2` liegt AZ2 direkt am X2 (A GPIO32, B GPIO33, aktiv HIGH).
+K1 (GPIO16) schaltet Rot/Grün, K2 (GPIO17) Gelb. Beide bleiben im Test LOW.
+MAX3485 wie beim Block X2 an GPIO25/26/27 anschließen. Am X8 entfallen
+für diese Variante die Leitungen zu AZ2 und die Einfahrrelais K3/K4.
+Beide Matrizen bleiben am X8. Die X8-Spalte unten beschreibt weiterhin
+den lokalen Prüfstand `bench_x8`.
 
-Paarungskabel, beide Stecker gleich: Pin 1 Masse, Pin 2 TX, Pin 3 RX. Das Kabel kreuzt TX und RX.
+## RS-485-Firmware
 
-GPIO34 bis GPIO39 haben keinen internen Pull-up. Dort liegt 10 kΩ nach 3,3 V.
+Die Profile in [profiles.cpp](src/rail/profiles.cpp) übernehmen die vorhandenen
+Anschlüsse. Die folgende Tabelle hat für die neue Firmware Vorrang.
 
-## Blockmodul
+| Funktion | Block X2 | Einfahrt X2 | Bahnhof X8 |
+| --- | --- | --- | --- |
+| K1 | 16 Signal A | 16 Einfahrt Rot/Grün | 32 Ausfahrt Rot/Grün |
+| K2 | 17 Signal B | 17 Einfahrt Gelb | 33 Ausfahrt Gelb |
+| K3, K4 | n.c. | n.c. | 25, 26 Reserve |
+| K5, K6, K7 | n.c. | n.c. | 27, 14, 12 Weichen 1–3 |
+| K8 | n.c. | n.c. | 13 Reserve |
+| AZ1 A, B | 32, 33 aktiv HIGH mit externem Pull-up | n.c. | 35, 36 (SVP) aktiv HIGH mit externem Pull-up |
+| AZ2 A, B | n.c. | 32, 33 aktiv HIGH mit externem Pull-up | vom X2 über RS485 |
+| MAX7219 DIN, CLK, CS | n.c. | n.c. | 2, 15, 16 |
+| MAX3485 RX, TX, DE und /RE | 25, 26, 27 | 25, 26, 27 | 34, 17, 19 |
+| MCP23017 SDA, SCL | n.c. | n.c. | 21, 22 |
+| Konsole TX, RX | 1, 3 | 1, 3 | 1, 3 |
 
-ESP32_Relay_X2. Firmware: `pio run -e block`.
+## Stiftleisten in Draufsicht
 
-| GPIO | Funktion | Anmerkung |
-| --- | --- | --- |
-| 0 | Boot-Taste | Kurz löscht die Paarung von Seite A, lang (700 ms) die von Seite B. Beim Reset gedrückt gehalten startet der Bootloader. |
-| 1 | Konsole TX | UART0, 115200 8N1 |
-| 3 | Konsole RX | UART0 |
-| 14 | Paarung Seite A, RX | |
-| 16 | Relais 1 | Blocksignal Seite A |
-| 17 | Relais 2 | Blocksignal Seite B |
-| 21 | OLED SDA | SSD1306 128×64, I2C-Adresse 0x3C, Versorgung 3,3 V |
-| 22 | OLED SCL | |
-| 23 | Status-LED | Dauerlicht bei Paarung und erreichbarem Nachbarn, sonst Blinken |
-| 25 | Paarung Seite B, RX | |
-| 26 | Paarung Seite B, TX | |
-| 27 | Paarung Seite A, TX | |
-| 32 | Achszähler Kontakt A | Liegt auf der Seite zur Buchse A. Interner Pull-up. |
-| 33 | Achszähler Kontakt B | Liegt auf der Seite zur Buchse B. Interner Pull-up. |
+Blick auf die Bauteilseite wie in der Vorlage `esp32_relay_x8_headers.png`.
+Die Antenne liegt oben, die separate 6-polige Leiste unten. Links und rechts
+vom ESP32 sitzen jeweils 20 Pins in zehn Reihen. Die Reihennummern dienen
+der Orientierung. Fett markiert sind die fest verdrahteten Relais.
 
-## Bahnhofsmodul
+G steht für GPIO, SVP für GPIO36 und SVN für GPIO39.
 
-ESP32_Relay_X8. Firmware: `pio run -e bahnhof`.
+### X2 – Block und Einfahrt
 
-Der Bahnhof koppelt nur über Seite B. Das ist die Strecke. Seite A hat keine Buchse.
+Bei zwei Funktionen steht links vom Schrägstrich der Block und rechts die Einfahrt.
 
-Vier Relais sind die Signalrelais, vier stellen Weichen. Anzeige 1 (Ausfahrt) hängt mit DIN am ESP32. Anzeige 2 (Einfahrt) bekommt DIN vom DOUT der ersten Anzeige, CLK und CS sind gemeinsam. Versorgung der Matrizen 5 V.
+| Reihe | Links außen | Links innen | ESP32 | Rechts innen | Rechts außen |
+| ---: | ---: | :--- | :---: | ---: | :--- |
+| 1 | 3V3<br>**3,3 V** | GND<br>**Masse** | Antenne | GND<br>**Masse** | G23<br>**Board-LED** |
+| 2 | SVP/G36<br>— | EN<br>**Chip Enable** |  | G22<br>— | TXD<br>**Konsole TX** |
+| 3 | G34<br>— | SVN<br>— |  | RXD<br>**Konsole RX** | G21<br>— |
+| 4 | G32<br>**AZ1 A / AZ2 A** | G35<br>— |  | GND<br>**Masse** | G19<br>— |
+| 5 | G25<br>**RS485 RX (RO)** | G33<br>**AZ1 B / AZ2** | ESP32 | G18<br>— | G5<br>— |
+| 6 | G27<br>**RS485 DE und /RE** | G26<br>**RS485 TX (DI)** |  | G17<br>**K2** **Signal B / Gelb** | G16<br>**K1** **Signal A / Rot-Grün** |
+| 7 | G12<br>— | G14<br>— |  | G4<br>— | G0<br>— |
+| 8 | SD2<br>Flash | G13<br>— |  | G2<br>— | G15<br>— |
+| 9 | CMD<br>Flash | SD3<br>Flash |  | SD1<br>Flash | SD0<br>Flash |
+| 10 | GND<br>**Masse** | 5V<br>**5 V** | ↓ 6-polige Leiste | CLK<br>Flash | 3V3<br>**3,3 V** |
 
-| GPIO | Funktion | Anmerkung |
-| --- | --- | --- |
-| 0 | Boot-Taste | Kurz löscht die Paarung von Seite A, lang (700 ms) die von Seite B. Beim Reset gedrückt gehalten startet der Bootloader. |
-| 1 | Konsole TX | UART0, 115200 8N1 |
-| 2 | MAX7219 DIN | Anzeige 1, Ausfahrt. Strap-Pin. |
-| 3 | Konsole RX | UART0 |
-| 4 | Gleistaste 1 | Interner Pull-up. Mit der Streckentaste wird die Ausfahrt beantragt. |
-| 5 | Streckentaste | Interner Pull-up. Strap-Pin. Beim Reset nicht gedrückt halten. |
-| 12 | Relais 7 | Weiche 3. Strap-Pin, beim Start Low lassen. |
-| 13 | Relais 8 | Weiche 4 |
-| 14 | Relais 6 | Weiche 2 |
-| 15 | MAX7219 CLK | Ruhepegel Low. Strap-Pin. |
-| 16 | MAX7219 CS | Ruhepegel Low |
-| 17 | Paarung Seite B, TX | Zur Strecke |
-| 18 | Gleistaste 3 | Interner Pull-up |
-| 19 | Einfahrtsignaltaste | Interner Pull-up. Mit einer Gleistaste wird das Einfahrtsignal gestellt. |
-| 21 | OLED SDA | SSD1306 128×64, I2C-Adresse 0x3C, Versorgung 3,3 V |
-| 22 | OLED SCL | |
-| 23 | Status-LED | Dauerlicht bei Paarung und erreichbarem Nachbarn, sonst Blinken |
-| 25 | Relais 3 | Einfahrt Halt/Frei. Low ist Halt, High ist Frei |
-| 26 | Relais 4 | Einfahrt gelb. High nur bei Frei 40 |
-| 27 | Relais 5 | Weiche 1 |
-| 32 | Relais 1 | Ausfahrt Halt/Frei. Low ist Halt, High ist Frei |
-| 33 | Relais 2 | Ausfahrt gelb. High nur bei Frei 40 |
-| 34 | Paarung Seite B, RX | 10 kΩ nach 3,3 V |
-| 35 | Achszähler Kontakt A | 10 kΩ nach 3,3 V |
-| 36 | Achszähler Kontakt B | Zur Strecke. 10 kΩ nach 3,3 V |
-| 39 | Gleistaste 2 | 10 kΩ nach 3,3 V |
+### X8 – Bahnhof
 
-Stellung 0 ist die Gerade, Stellung 1 der Abzweig. Low am Relais ist Stellung 0, High ist Stellung 1. Weiche 1 und 2 bilden den Ausfahrkopf zur Strecke: Weiche 1 in 0 führt auf Gleis 1, in 1 auf Weiche 2. Weiche 2 in 0 führt auf Gleis 2, in 1 auf Gleis 3. Weiche 3 und 4 bilden den Einfahrkopf in derselben Weise. Eine Fahrstraße stellt nur die Weichen ihres Kopfes. Die Relais werden gelegt, bevor das Ein- oder Ausfahrtsignal auf Frei geht.
+K3 und K4 bleiben als Reserve fest mit GPIO25 und GPIO26 verbunden.
 
-| Fahrstraße | Weiche 1 | Weiche 2 | Weiche 3 | Weiche 4 |
-| --- | --- | --- | --- | --- |
-| Ausfahrt Gleis 1 | 0 | bleibt | bleibt | bleibt |
-| Ausfahrt Gleis 2 | 1 | 0 | bleibt | bleibt |
-| Ausfahrt Gleis 3 | 1 | 1 | bleibt | bleibt |
-| Einfahrt Gleis 1 | bleibt | bleibt | 0 | bleibt |
-| Einfahrt Gleis 2 | bleibt | bleibt | 1 | 0 |
-| Einfahrt Gleis 3 | bleibt | bleibt | 1 | 1 |
+| Reihe | Links außen | Links innen | ESP32 | Rechts innen | Rechts außen |
+| ---: | ---: | :--- | :---: | ---: | :--- |
+| 1 | 3V3<br>**3,3 V** | GND<br>**Masse** | Antenne | GND<br>**Masse** | G23<br>**Board-LED** |
+| 2 | SVP/G36<br>**AZ-B** | EN<br>**Chip Enable** |  | G22<br>**MCP23017 SCL** | TXD<br>**Konsole TX** |
+| 3 | G34<br>**RS485 RX (RO)** | SVN<br>— |  | RXD<br>**Konsole RX** | G21<br>**MCP23017 SDA** |
+| 4 | G32<br>**K1** **Ausfahrt Rot/Grün** | G35<br>**AZ-A** |  | GND<br>**Masse** | G19<br>**RS485 DE und /RE** |
+| 5 | G25<br>**K3** Reserve | G33<br>**K2** **Ausfahrt Gelb** | ESP32 | G18<br>— | G5<br>— |
+| 6 | G27<br>**K5** **Weiche 1** | G26<br>**K4** Reserve |  | G17<br>**RS485 TX (DI)** | G16<br>**MAX7219 CS** |
+| 7 | G12<br>**K7** **Weiche 3** | G14<br>**K6** **Weiche 2** |  | G4<br>— | G0<br>— |
+| 8 | SD2<br>Flash | G13<br>**K8** Reserve |  | G2<br>**MAX7219 DIN** | G15<br>**MAX7219 CLK** |
+| 9 | CMD<br>Flash | SD3<br>Flash |  | SD1<br>Flash | SD0<br>Flash |
+| 10 | GND<br>**Masse** | 5V<br>**5 V** | ↓ 6-polige Leiste | CLK<br>Flash | 3V3<br>**3,3 V** |
 
-Die Webseite wählt je Fahrstraße Frei oder Frei 40. Das Umschaltrelais liegt bei Halt in Ruhe und zieht bei Frei und Frei 40 an. Das gelbe Relais zieht nur bei Frei 40 an. Voreingestellt ist Frei für Gleis 1 und Frei 40 für Gleis 2 und 3.
+
+## Hinweise zur Verdrahtung
+
+Am X2 den MAX3485 mit RO an GPIO25, DI an GPIO26 und DE sowie /RE gemeinsam
+an GPIO27 anschließen. Vorher die frühere Paarungsverdrahtung an diesen Pins
+trennen. `bench_x2` meldet die Zuordnung beim Start und aktiviert UART2 erst mit `rs485 test`.
+
+**Vor Umrüstung von v4 die Weichenantriebe trennen.** K5 gehört zu Weiche 1. GPIO12 muss beim Booten Low bleiben.
+Die Relais sind aktiv High. Der Prüfstand initialisiert am X8 beim Booten nur K1 und K2.
+K3–K8 werden einzeln beim ersten Test mit `relay 3` bis `relay 8` aktiviert.
+Vor dem Test die Weichenantriebe trennen. Die neuen Anschlüsse für Bus und I²C sind Vorschläge
+im Profil stationX8 und müssen am konkreten Board geprüft werden.
+
+Alle Achszählkontakte sind aktiv HIGH. Im Ruhezustand müssen die Eingänge LOW sein.
+Die LM393-Lichtschranken haben pro Ausgang einen 4,7-kΩ-Pull-up nach 3,3 V.
+Beide Eingänge je Modul verwenden `INPUT` ohne interne Pull-Widerstände.
+Die direkte Abtastung vermeidet I²C-Latenz.
+Am X8 bleiben GPIO4 und GPIO18 unbeschaltet. AZ2 wird direkt am X2 angeschlossen.
+Lange Außenleitungen nicht direkt an GPIOs anschließen.
+
+Am MCP23017 (0x20) sind Gerade, Abzweig und Frei in dieser Reihenfolge
+für W1 auf GPA0–2, W2 auf GPA3–5 und W3 auf GPA6, GPA7, GPB0 vorgesehen.
+Die Profilprüfung kontrolliert die Zuordnung. Der Prüfstand liest den
+Expander noch nicht aus. Das separate Ziel bench_bus hat eigene Parameter.
+
+Beide Matrizen sitzen an der Ausfahrt. Über 74AHCT125 gehen CLK und CS an
+beide, DIN an EXIT_DISPLAY und dessen DOUT an ENTRY_DISPLAY. Bei umgekehrter
+Kette entryFirst setzen. rotation, mirror und brightness gelten für die
+Ausfahrt, entryRotation, entryMirror und entryBrightness für die Einfahrt.
