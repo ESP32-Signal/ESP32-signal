@@ -14,7 +14,7 @@ Die Simulation mit fünf bis sieben Teilnehmern läuft über `make check`.
 
 | Befehl | Ergebnis |
 | --- | --- |
-| `make check` | Native Tests mit GNU Make und einem C++14-Compiler |
+| `make check` | Tests mit GNU Make, C++14-Compiler und Python 3.8+ |
 | `pio run` | Standardziel rail für ESP32 mit Arduino |
 | `pio run -e bench_panel` | Stellpultprüfstand mit seriellen Tastenmasken und LED-Ausgabe |
 | `pio run -e bench_bus` | RS-485-Prüfprogramm, Adresse und Pins zunächst gesperrt |
@@ -119,6 +119,7 @@ GPIO21 und GPIO22 bleiben beim neuen X8 für den MCP23017 vorgesehen.
 
 ## Dokumentation
 
+- [Digitales Stellpult – Modell, Beispielanlage und Prüfergebnisse für Issue #1](doc/DIGITAL_PANEL.md)
 - [Architektur der RS-485-Firmware](docs/architecture.md)
 - [Konfiguration](docs/configuration.md), [Hardware](docs/hardware.md) und [Verdrahtung](docs/wiring.md)
 - [Achszählung](docs/axle-counter.md) und [RS-485](docs/rs485-protocol.md)

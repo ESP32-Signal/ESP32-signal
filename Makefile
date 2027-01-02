@@ -4,6 +4,7 @@ SUITES := console foundation local frame bus direction routes panel sections
 
 .PHONY: check
 check: $(addprefix $(OUT)/,$(SUITES))
+	python3 -B -m unittest discover -s test -p "test_*.py"
 	@set -e; for suite in $^; do "$$suite"; done
 
 $(OUT)/foundation: test/foundation.cpp test/simulation.h $(wildcard src/rail/*.h) src/rail/config.cpp src/rail/profiles.cpp
