@@ -1,5 +1,5 @@
 #pragma once
-#include "hardware.h"
+#include "signals.h"
 
 namespace rail {
 class MatrixTest {
@@ -19,6 +19,8 @@ class MatrixTest {
         entry.rows[row] = e[row];
         exit.rows[row] = a[row];
       }
+      entry = orient(entry,textTurns,false);
+      exit = orient(exit,textTurns,false);
     } else if (phase) {
       for (unsigned row = 0; row < 8; ++row)
         entry.rows[row] = exit.rows[row] = (row + phase) % 2 ? 0x55 : 0xaa;

@@ -32,6 +32,7 @@ class BlockSignals {
 };
 
 Bitmap orient(const Bitmap& input, uint8_t turns, bool mirror);
+constexpr uint8_t textTurns = 1; // Clockwise quarter turns
 class MainSignal {
   RelayDriver& relays_;
   MatrixDriver& matrix_;

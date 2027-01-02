@@ -90,9 +90,9 @@ void signalTests() {
   signal.poll(Aspect::FREI,1,{},start);
   assert(!r.first && !r.second);
   signal.poll(Aspect::FREI,1,good,start);
-  assert(r.first && !r.second && m.image.rows[0] == 24);
+  assert(r.first && !r.second && m.image.rows[3] == 0xff);
   signal.poll(Aspect::FREI_REDUCED,2,good,start);
-  assert(r.first && r.second && m.image.rows[2] == 6);
+  assert(r.first && r.second && m.image.rows[2] == 0xe3);
   signal.poll(Aspect::SHUNTING,3,good,start);
   assert(!r.first && !r.second);
   Bitmap number = m.image;
@@ -253,7 +253,7 @@ void deviceTests() {
   pattern.poll(UINT32_MAX-989);
   assert(io.words == initialWords + 16);
   pattern.poll(999);
-  assert(pattern.active() && io.far[1] == 0x7e && io.registers[1] == 0x3c);
+  assert(pattern.active() && io.far[2] == 0x7f && io.registers[2] == 0x7e);
   for (unsigned phase = 0; phase < 2; ++phase) {
     pattern.poll(1000 + phase*1000);
     for (unsigned row = 0; row < 8; ++row) {
@@ -276,12 +276,12 @@ void deviceTests() {
   MainSignal entry(entryBank,entryMatrix,h,SignalSide::ENTRY);
   entry.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
   assert(entryPins.level[16] && entryPins.level[17] && !io.level[32] && !io.level[33]);
-  assert(io.far[2] == 28 && !io.registers[2]);
+  assert(io.far[6] == 0x82 && !io.registers[6]);
   entry.poll(Aspect::HALT,0,{},1);
-  assert(!entryPins.level[16] && !entryPins.level[17] && !io.far[2]);
+  assert(!entryPins.level[16] && !entryPins.level[17] && !io.far[6]);
   MainSignal signal(bank,matrix,h);
   signal.poll(Aspect::FREI_REDUCED,1,{true,0,100},0);
-  assert(io.level[32] && io.level[33] && io.registers[2] == 28);
+  assert(io.level[32] && io.level[33] && io.registers[6] == 0x82);
   signal.poll(Aspect::FREI_REDUCED,1,{},1);
   assert(!io.level[32] && !io.level[33]);
   for (int row = 1; row <= 8; ++row) assert(!io.registers[row]);

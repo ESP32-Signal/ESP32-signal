@@ -100,7 +100,8 @@ void MainSignal::poll(Aspect requested, uint8_t track, Permission grant, Millis 
   if (!change && crosses == crosses_) return;
   Bitmap image;
   for (unsigned i = 0; i < 8; ++i) image.rows[i] = glyphs[crosses ? 0 : track][i];
-  if (!matrix_.display(orient(image,rotation_,mirror_)) ||
+  const auto turns = (rotation_ + (crosses ? 0 : textTurns)) % 4;
+  if (!matrix_.display(orient(image,turns,mirror_)) ||
       (change && requested != Aspect::SHUNTING && !relays_.setRelay(green_,true)) ||
       (change && requested == Aspect::FREI_REDUCED && !relays_.setRelay(yellow_,true))) {
     failed_ = true;

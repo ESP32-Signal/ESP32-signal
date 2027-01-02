@@ -51,7 +51,7 @@ struct Station : Network<6> {
     assert(station->state() == R::LOCKED);
     run(1);
     assert(station->state() == R::CLEARED && hardware.relay[0] && hardware.relay[1]);
-    assert(!hardware.relay[2] && !hardware.relay[3] && exitDisplay.image.rows[0]);
+    assert(!hardware.relay[2] && !hardware.relay[3] && exitDisplay.image.rows[3]);
   }
   void reverse(int i) {
     ++axle[i].event;
@@ -71,7 +71,7 @@ void departure() {
   s.run(1);
   assert(s.station->state() == R::CLEARED);
   s.move(0);
-  assert(s.station->state() == R::OCCUPIED && !s.hardware.relay[0] && !s.exitDisplay.image.rows[0]);
+  assert(s.station->state() == R::OCCUPIED && !s.hardware.relay[0] && !s.exitDisplay.image.rows[3]);
   s.send(2,A::RELEASE_ROUTE);
   assert(s.memory.id == 2);
   s.free.value = S::FREE;
@@ -101,15 +101,15 @@ void arrival() {
   for (int i = 0; i < 4; ++i) assert(!s.hardware.relay[i]);
   s.reverse(1);
   assert(s.station->state() == R::OCCUPIED && !s.entryHardware.relay[0] && !s.entryHardware.relay[1]);
-  assert(s.entryDisplay.image.rows[0]);
+  assert(s.entryDisplay.image.rows[3]);
   s.send(1,A::RELEASE_ROUTE);
-  assert(s.station->state() == R::OCCUPIED && s.entryDisplay.image.rows[0]);
+  assert(s.station->state() == R::OCCUPIED && s.entryDisplay.image.rows[3]);
   s.free.value = S::OCCUPIED;
   s.reverse(0);
-  assert(s.entryDisplay.image.rows[0]);
+  assert(s.entryDisplay.image.rows[3]);
   s.free.value = S::FREE;
   s.run(2);
-  assert(!s.entryDisplay.image.rows[0] && s.memory.id == 1);
+  assert(!s.entryDisplay.image.rows[3] && s.memory.id == 1);
   s.send(1,A::RELEASE_ROUTE);
   assert(s.station->state() == R::IDLE);
 }
