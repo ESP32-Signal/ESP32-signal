@@ -42,8 +42,20 @@ class PanelTest(unittest.TestCase):
                 load_plan(path)
             data = json.loads(EXAMPLE.read_text())
             data["elements"].pop(0)
+            data.pop("layout")
             path.write_text(json.dumps(data))
             self.assertNotIn("G1", load_plan(path).elements)
+
+    def test_layout(self):
+        self.assertEqual(self.plan.layout["W1"], (306, 98))
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "plan.json"
+            for pos in ([1, 2], [85, 98], [False, 99], [200]):
+                data = json.loads(EXAMPLE.read_text())
+                data["layout"]["W1"] = pos
+                path.write_text(json.dumps(data))
+                with self.assertRaises(ValueError):
+                    load_plan(path)
 
     def test_blocks(self):
         p = self.panel

@@ -48,12 +48,13 @@ class Plan:
     station: int
     freshness_ms: int
     elements: MappingProxyType
+    layout: MappingProxyType
 
 
 def load_plan(path):
     with open(path, encoding="utf-8") as file:
         data = json.load(file, object_pairs_hook=unique_object)
-    require(isinstance(data, dict) and set(data) == {
+    require(isinstance(data, dict) and set(data) - {"layout"} == {
         "version", "line", "station", "freshness_ms", "elements"}, "fields")
     require(positive(data["version"], 1), "version")
     for key in ("line", "station", "freshness_ms"):
@@ -93,8 +94,19 @@ def load_plan(path):
         seen.add(node)
         todo.update(graph[node] - seen)
     require(len(seen) == len(graph), "disconnected track plan")
+    layout = data.get("layout", {})
+    if "layout" in data:
+        require(isinstance(layout, dict) and layout.keys() == elements.keys(), "layout")
+        positions = set()
+        for name, pos in layout.items():
+            require(isinstance(pos, list) and len(pos) == 2
+                    and all(type(n) is int for n in pos)
+                    and 65 <= pos[0] <= 1215 and 75 <= pos[1] <= 305
+                    and tuple(pos) not in positions, name)
+            positions.add(tuple(pos))
+            layout[name] = tuple(pos)
     return Plan(data["line"], data["station"], data["freshness_ms"],
-                MappingProxyType(elements))
+                MappingProxyType(elements), MappingProxyType(layout))
 
 
 @dataclass(frozen=True)

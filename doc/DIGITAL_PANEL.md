@@ -1,4 +1,4 @@
-# Digitales Stellpult – Phasen 1 und 2
+# Digitales Stellpult – Phasen 1 bis 3
 
 Stand 02.01.2027 zu [Issue #1](https://github.com/ESP32-Signal/ESP32-signal/issues/1).
 Das Modell lässt sich auf dem Entwicklungsrechner ohne Qt, GPIO oder serielle
@@ -74,7 +74,7 @@ print(panel.state("B2"))
 
 ## Weitere Umsetzung
 
-3. Qt Quick zeigt Bahnhof und Strecke zusammen, unterscheidet unbekannt,
+3. Umgesetzt in [Phase 3](#phase-3). Qt Quick zeigt Bahnhof und Strecke zusammen, unterscheidet unbekannt,
    Störung, Ist und Soll. Speicher und Latenz früh messen.
 4. Start/Ziel und Gruppenaktionen an gültige Kombinationen binden,
    nach einmaliger Auslösung alle Kontakte abwarten. Maus nur im Entwicklungsmodus.
@@ -96,7 +96,7 @@ print(panel.state("B2"))
    systemd-Kiosk ohne Root mit EGLFS/KMS oder Wayland erproben.
 9. Bedienung und Installation dokumentieren und Abnahme nachführen.
 
-## Abnahmekriterien in Issue-Reihenfolge
+## Zwischenstand nach Phase 2 – Abnahmekriterien in Issue-Reihenfolge
 
 | Kriterium | Ergebnis am 02.01.2027 |
 | --- | --- |
@@ -113,3 +113,65 @@ print(panel.state("B2"))
 `make -B -j4 check` bestand mit neun C++-Suiten und fünf Python-Tests
 (Python 3.12.3). `pio run -e bench_panel` bestand. Keine Hardware geflasht
 oder geprüft. Softwaretests ersetzen keine Sicherheitsabnahme.
+
+## Phase 3
+
+Die Qt-Quick-Anzeige benötigt PySide6-Essentials. Auf Linux x86-64 mit
+Python 3.12.3 und PySide6-Essentials 6.12.1 getestet. Im Projektverzeichnis
+eine virtuelle Umgebung anlegen und aktivieren.
+
+```sh
+python3 -m venv ~/.venvs/stellpult
+source ~/.venvs/stellpult/bin/activate
+python3 -m pip install PySide6-Essentials
+python3 -m digital_panel.gui --preview
+python3 -m digital_panel.gui --plan digital_panel/example.json --fullscreen
+make check-gui
+```
+
+F11 wechselt zwischen Fenster und Vollbild. Escape schließt die Anzeige.
+Ein Element anklicken oder antippen, um unten Quelle, Ist, Soll und offenen
+Auftrag zu lesen. Die Auswahl erzeugt keinen Bedienauftrag. Die Anzeige
+öffnet keine Geräte. Ohne Datenquelle bleiben überwachte Elemente unbekannt.
+Die Vorschau verwendet ein festes Testbild mit angehaltener Modellzeit und
+ist nur mit dem mitgelieferten Beispiel verfügbar.
+
+### Spurplan zeichnen
+
+Das optionale JSON-Feld layout ist für die GUI erforderlich. Jedem Namen
+genau ein Paar [x, y] in ganzzahligen Zeichenkoordinaten zuordnen.
+Der Ursprung liegt links oben im Gleisfeld. Zulässig sind x von 65 bis
+1215 und y von 75 bis 305. Doppelte Positionen sind ungültig. Die Ansicht
+skaliert das gesamte 1280 × 720 große Bild proportional. Abstände und
+Lesbarkeit eigener Pläne visuell prüfen. Die Validierung erkennt keine
+Überlappungen von Texten. Graue Verbindungen zeigen nur die Topologie.
+Die Symbole zeigen die Rückmeldungen. Ein Strich steht für fehlende
+Überwachung, ein Fragezeichen für unbekannte Werte. Die Weichensymbole
+zeigen Gerade oder Abzweig unabhängig von der gezeichneten Orientierung.
+
+[Display](../digital_panel/gui.py) liest das Modell alle 100 ms im
+GUI-Thread und aktualisiert die Ansicht bei Änderungen. Dadurch kann eine
+abgelaufene Meldung bis zum nächsten Durchlauf sichtbar bleiben. Die
+Offline-Kennung gilt für diese Phase ohne Transport. Die Vorschau ist
+keine betriebliche Anzeige.
+
+### Prüfstand Phase 3
+
+- Kriterium 1 teilweise erfüllt. Fenster, Vollbildwechsel und statische
+  Offline-Anzeige getestet. Bewegte Simulation folgt in Phase 5.
+- Kriterium 3 am Beispiel geprüft. Bahnhof und gesamte Strecke gleichzeitig
+  sichtbar. Unüberwachte Gleise, fehlende Meldungen und Ablauf einer
+  Freimeldung geprüft. Kein realer Bus angeschlossen.
+- Kriterium 6 teilweise erfüllt. Vorschau mit zwei belegten Blöcken,
+  beiden Weichenlagen, offenem Sollwert, Teilpassage, Zählstörung und
+  Räumrichtung visuell geprüft. Dynamische Abläufe bleiben offen.
+- Kriterium 8 offen. Full-HD-Einzelbild mit Qt offscreen und Software-Backend
+  auf x86-64 erzeugt. Maximaler RSS laut GNU time inklusive Bildschirmkopie
+  92 120 KiB. Keine Aussage über Pi, Eingabelatenz oder Dauerbetrieb.
+- Kriterium 9 für den GUI-Teil ergänzt. Kriterien 2, 4, 5 und 7 behalten
+  den Stand aus Phase 2. Die Firmware wurde nicht verändert.
+
+`make check` bestand mit neun C++-Suiten und sechs Python-Tests.
+`make check-gui` bestand mit zwei Offscreen-Tests für Vorschau,
+Diagnoseauswahl, F11 und zeitabhängige Rückmeldungen. Keine Prüfung
+an einem physischen Display oder Touchscreen.
