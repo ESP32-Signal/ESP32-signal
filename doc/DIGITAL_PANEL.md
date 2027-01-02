@@ -202,8 +202,9 @@ eine neue Kombination beginnen. Für die Weichenprobe WGT und W2 verwenden.
 
 Im ausdrücklich aktivierten Entwicklungsmodus die linke Maustaste auf S2
 gedrückt halten, den Zeiger auf G1 bewegen und zusätzlich die rechte Taste
-halten. Jede Taste bleibt ihrem Druckort zugeordnet. Im Normalmodus dient
-die Maus ausschließlich zur Diagnose.
+halten. Jede Taste bleibt ihrem Druckort zugeordnet. Im Normalmodus dient die Maus ausschließlich zur Diagnose.
+Bei „Zu kurz“ zeigt die Anzeige die gemessene gemeinsame Haltezeit an.
+Beide Tasten bis zur violetten Bestätigung gedrückt halten.
 
 | Tasten | Lokaler Bedienwunsch |
 | --- | --- |
@@ -225,7 +226,7 @@ Richtungsziele mit der Stationskonfiguration abgeglichen werden.
 
 ### Abnahme zu Kriterium 4
 
-`make check` bestand mit neun C++-Suiten und elf Python-Tests.
+`make check` bestand mit neun C++-Suiten und 13 Python-Tests.
 Geprüft wurden unter anderem 149 und 150 ms, beide Reihenfolgen,
 Dauerkontakt, vollständiges Loslassen, Kontaktwechsel, dritte Berührung,
 ungültige Kombinationen, alle sechs Gruppen, Verlust der Rückmeldung

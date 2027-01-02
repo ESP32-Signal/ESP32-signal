@@ -62,3 +62,16 @@ class ControlsTest(unittest.TestCase):
         self.g.update(self.pair, 0)
         self.panel.disconnect(1)
         self.assertIsNone(self.g.update(self.pair, 150))
+
+    def test_short_overlap_feedback_survives_release(self):
+        for remaining in ({7: "G1"}, {}):
+            self.g.update(self.pair, 1000)
+            self.assertIsNone(self.g.update(remaining, 1084))
+            self.g.update({}, 1500)
+            self.assertEqual(self.g.message, "Zu kurz · 84 von 150 ms")
+
+    def test_pending_reason(self):
+        self.panel.request("W2", "DIVERGING")
+        self.g.update({1: "@WGT", 2: "W2"}, 0)
+        self.g.update({}, 500)
+        self.assertEqual(self.g.message, "W2 gesperrt · Auftrag offen")

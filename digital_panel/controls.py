@@ -65,8 +65,14 @@ class Gesture:
         """One complete frame of ID -> original key, including off-key contacts."""
         old = self.contacts
         self.contacts = dict(contacts)
+        if self.intent and contacts.items() < old.items():
+            elapsed = int(now_ms - self.since)
+            if elapsed < OVERLAP_MS:
+                self.stop(f"Zu kurz · {elapsed} von {OVERLAP_MS} ms")
+            else:
+                self.stop("Abgebrochen · bis zur Anzeige halten")
         if not contacts:
-            if old and not self.locked:
+            if old and self.enabled and not self.locked:
                 self.message = "Abgebrochen"
             self.locked = False
             self.intent = None
@@ -82,7 +88,10 @@ class Gesture:
         else:
             candidate = resolve(self.panel, keys)
             if not candidate or (self.intent and candidate != self.intent):
-                self.stop("Ungültig oder gesperrt")
+                pending = next((name for name in keys if name in self.panel.plan.elements
+                                and self.panel.state(name).pending is not None), None)
+                self.stop(f"{pending} gesperrt · Auftrag offen" if pending
+                          else "Ungültig oder gesperrt")
             elif self.intent is None:
                 self.intent = candidate
                 self.since = now_ms
