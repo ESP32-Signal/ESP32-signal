@@ -63,6 +63,7 @@ class Display(QObject):
             state = self.panel.state(name)
             x, y = self.panel.plan.layout[name]
             rows.append(dict(name=name, kind=e.kind, title=KINDS[e.kind], x=x, y=y,
+                             facing=e.facing or "",
                              source=str(e.source) if e.source else "Nicht überwacht",
                              actual=state.actual, label=LABELS[state.actual] if e.source else "Unüberwacht",
                              target=LABELS.get(state.target, "–"),

@@ -48,10 +48,10 @@ class PanelTest(unittest.TestCase):
             self.assertNotIn("G1", load_plan(path).elements)
 
     def test_layout(self):
-        self.assertEqual(self.plan.layout["W1"], (306, 98))
+        self.assertEqual(self.plan.layout["W1"], (280, 114))
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "plan.json"
-            for pos in ([1, 2], [85, 98], [False, 99], [200]):
+            for pos in ([1, 2], [120, 114], [False, 99], [200]):
                 data = json.loads(EXAMPLE.read_text())
                 data["layout"]["W1"] = pos
                 path.write_text(json.dumps(data))
@@ -114,6 +114,20 @@ class PanelTest(unittest.TestCase):
                            {"end": "AZ101"}, {"start": "missing"}):
                 data = json.loads(EXAMPLE.read_text())
                 data["routes"][0].update(change)
+                path.write_text(json.dumps(data))
+                with self.assertRaises(ValueError):
+                    load_plan(path)
+
+    def test_mosaic_and_signal_orientation(self):
+        for x, y in self.plan.layout.values():
+            self.assertEqual((x % 80, y % 76), (40, 38))
+        self.assertEqual(self.plan.elements["S1"].facing, "right")
+        self.assertEqual(self.plan.elements["S2"].facing, "left")
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "plan.json"
+            for name, facing in (("G1", "left"), ("S1", "up")):
+                data = json.loads(EXAMPLE.read_text())
+                next(e for e in data["elements"] if e["name"] == name)["facing"] = facing
                 path.write_text(json.dumps(data))
                 with self.assertRaises(ValueError):
                     load_plan(path)

@@ -10,12 +10,12 @@
     {"id":4, "start":"S2", "end":"G3"}
   ],
   "layout": {
-    "G1":[85,98], "G2":[85,194], "G3":[85,290],
-    "W2":[210,194], "W1":[306,98], "S1":[388,98],
-    "AZ101":[457,98], "V1":[526,98], "AZ102":[595,98], "S2":[662,98],
-    "B2":[752,98], "AZ103":[840,98], "B3":[928,98],
-    "AZ104":[1016,98], "B4":[1104,98], "AZ105":[1192,98],
-    "R9":[928,252]
+    "G1":[120,114], "G2":[120,190], "G3":[120,266],
+    "W2":[200,190], "W1":[280,114], "S1":[360,114],
+    "AZ101":[440,114], "V1":[520,114], "AZ102":[600,114], "S2":[680,114],
+    "B2":[760,114], "AZ103":[840,114], "B3":[920,114],
+    "AZ104":[1000,114], "B4":[1080,114], "AZ105":[1160,114],
+    "R9":[1000,266]
   },
   "elements": [
     {"name":"G1", "kind":"track", "id":1, "source":null, "next":["W1"]},
@@ -23,11 +23,11 @@
     {"name":"G3", "kind":"track", "id":3, "source":null, "next":["W2"]},
     {"name":"W2", "kind":"point", "id":2, "source":1, "next":["W1"]},
     {"name":"W1", "kind":"point", "id":1, "source":1, "next":["S1"]},
-    {"name":"S1", "kind":"signal", "id":1, "source":1, "next":["AZ101"]},
+    {"name":"S1", "facing":"right", "kind":"signal", "id":1, "source":1, "next":["AZ101"]},
     {"name":"AZ101", "kind":"counter", "id":101, "source":1, "next":["V1"]},
     {"name":"V1", "kind":"shunt", "id":1, "source":1, "next":["AZ102"]},
     {"name":"AZ102", "kind":"counter", "id":102, "source":2, "next":["S2"]},
-    {"name":"S2", "kind":"signal", "id":2, "source":1, "next":["B2"]},
+    {"name":"S2", "facing":"left", "kind":"signal", "id":2, "source":1, "next":["B2"]},
     {"name":"B2", "kind":"block", "id":2, "source":3, "next":["AZ103"]},
     {"name":"AZ103", "kind":"counter", "id":103, "source":3, "next":["B3"]},
     {"name":"B3", "kind":"block", "id":3, "source":3, "next":["AZ104"]},

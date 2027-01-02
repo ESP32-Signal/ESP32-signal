@@ -29,7 +29,7 @@ class ViewTest(unittest.TestCase):
         root = self.show(panel, True)
         self.assertTrue(root.property("preview"))
         self.assertEqual(len(self.view.display_model.rows), len(self.plan.elements))
-        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(306, 191))
+        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(280, 207))
         row = self.view.display_model.rows[root.property("selected")]
         self.assertEqual((row["name"], row["label"], row["target"], row["order"]),
                          ("W1", "Gerade", "Abzweig", "Offen · #1"))
@@ -60,27 +60,27 @@ class ViewTest(unittest.TestCase):
         self.view.recognized.connect(intents.append)
         device = QTest.createTouchDevice()
         touch = QTest.touchEvent(self.view, device)
-        touch.press(0, QPoint(662, 191)).commit()
-        touch.stationary(0).press(1, QPoint(85, 191)).commit()
+        touch.press(0, QPoint(680, 184)).commit()
+        touch.stationary(0).press(1, QPoint(120, 207)).commit()
         QTest.qWait(350)
         self.assertEqual([i.action for i in intents], ["ROUTE"])
-        touch.release(0, QPoint(662, 191)).release(1, QPoint(85, 191)).commit()
-        touch.press(0, QPoint(94, 508)).press(1, QPoint(210, 287)).commit()
+        touch.release(0, QPoint(680, 184)).release(1, QPoint(120, 207)).commit()
+        touch.press(0, QPoint(94, 508)).press(1, QPoint(200, 283)).commit()
         QTest.qWait(200)
         self.assertEqual([i.action for i in intents], ["ROUTE", "WGT"])
-        touch.release(0, QPoint(94, 508)).release(1, QPoint(210, 287)).commit()
+        touch.release(0, QPoint(94, 508)).release(1, QPoint(200, 283)).commit()
 
     def test_mouse_requires_flag(self):
         for enabled in (False, True):
             self.show(make_panel(self.plan, True), True, enabled)
             intents = []
             self.view.recognized.connect(intents.append)
-            QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(662, 191))
-            QTest.mouseMove(self.view, QPoint(85, 191))
-            QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(85, 191))
+            QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(680, 184))
+            QTest.mouseMove(self.view, QPoint(120, 207))
+            QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(120, 207))
             QTest.qWait(220)
-            QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(85, 191))
-            QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(85, 191))
+            QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(120, 207))
+            QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(120, 207))
             self.assertEqual(len(intents), int(enabled))
             root = self.view.rootObject()
             self.assertEqual(root.property("confirmed"), enabled)
@@ -89,10 +89,10 @@ class ViewTest(unittest.TestCase):
                 self.assertIn("S2 → G1", root.property("feedback"))
                 QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(94, 508))
                 self.assertIn("WGT gehalten", root.property("feedback"))
-                QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(210, 287))
+                QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(200, 283))
                 QTest.qWait(220)
-                QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(210, 287))
-                QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(210, 287))
+                QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(200, 283))
+                QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(200, 283))
                 self.assertEqual(root.property("testCount"), 2)
                 self.assertIn("WGT · W2", root.property("feedback"))
             self.view.close()
@@ -103,23 +103,23 @@ class ViewTest(unittest.TestCase):
         self.view.recognized.connect(intents.append)
         device = QTest.createTouchDevice()
         touch = QTest.touchEvent(self.view, device)
-        touch.press(0, QPoint(662, 191)).press(1, QPoint(85, 191)).commit()
+        touch.press(0, QPoint(680, 184)).press(1, QPoint(120, 207)).commit()
         touch.stationary(0).move(1, QPoint(450, 380)).commit()
-        touch.stationary(0).move(1, QPoint(85, 191)).commit()
+        touch.stationary(0).move(1, QPoint(120, 207)).commit()
         QTest.qWait(230)
         self.assertEqual(intents, [])
         self.assertTrue(self.view.gesture.locked)
-        touch.release(0, QPoint(662, 191)).release(1, QPoint(85, 191)).commit()
+        touch.release(0, QPoint(680, 184)).release(1, QPoint(120, 207)).commit()
 
     def test_simulation(self):
         panel = make_panel(self.plan, False)
         sim = Simulation(panel)
         root = self.show(panel, dev_mouse=True, simulation=sim)
-        QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(662, 191))
-        QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(85, 191))
+        QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(680, 184))
+        QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(120, 207))
         QTest.qWait(240)
-        QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(85, 191))
-        QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(85, 191))
+        QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(120, 207))
+        QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(120, 207))
         self.assertEqual(panel.state("S2").actual, "FREI")
         self.assertTrue(root.property("simulation"))
         self.assertIn("W1", sim.path)
@@ -129,11 +129,30 @@ class ViewTest(unittest.TestCase):
         QTest.keyClick(self.view, Qt.Key_F11)
         QTest.qWait(60)
         for online in (False, True):
-            QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(885, 425))
+            QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(800, 425))
             self.assertEqual(sim.online, online)
         self.assertTrue(sim.blocked)
         self.assertEqual(panel.state("S2").actual, "HALT")
-        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(1080, 425))
+        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(960, 425))
         self.assertFalse(sim.blocked)
-        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(680, 425))
+        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(640, 425))
         self.assertEqual(panel.state("AZ104").actual, "FAULT")
+
+    def test_signal_positions_and_keys(self):
+        root = self.show(make_panel(self.plan, True), True)
+
+        def items(item):
+            yield item
+            for child in item.childItems():
+                yield from items(child)
+
+        heads = {item.objectName(): item for item in items(root) if item.isVisible()}
+        for name, angle in (("S1", 0), ("S2", 180)):
+            head = heads["signal-" + name]
+            self.assertEqual(head.rotation(), angle)
+            if angle == 0:
+                self.assertGreater(head.y(), 6)
+            else:
+                self.assertLess(head.y() + head.height(), -6)
+            x, y = self.plan.layout[name]
+            self.assertEqual(root.hit(x, 93 + y + head.y() + head.height() / 2), name)

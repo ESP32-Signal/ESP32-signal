@@ -144,10 +144,32 @@ Der Ursprung liegt links oben im Gleisfeld. Zulässig sind x von 65 bis
 1215 und y von 75 bis 305. Doppelte Positionen sind ungültig. Die Ansicht
 skaliert das gesamte 1280 × 720 große Bild proportional. Abstände und
 Lesbarkeit eigener Pläne visuell prüfen. Die Validierung erkennt keine
-Überlappungen von Texten. Graue Verbindungen zeigen nur die Topologie.
+Überlappungen von Texten. Schwarze Gleisbänder zeigen die Topologie.
 Die Symbole zeigen die Rückmeldungen. Ein Strich steht für fehlende
 Überwachung, ein Fragezeichen für unbekannte Werte. Die Weichensymbole
 zeigen Gerade oder Abzweig unabhängig von der gezeichneten Orientierung.
+
+### Tischfelder nach dem Vorbild SpDrS60
+
+Der Beispielplan verteilt die Elemente auf 16 Spalten und fünf Reihen
+mit je 80 × 76 Zeicheneinheiten. Die Mittelpunkte liegen bei
+x = 40 + 80 × Spalte und y = 38 + 76 × Reihe, jeweils ab Index 0.
+Die erste und letzte Spalte sowie die Randreihen dienen als Reserve.
+Bestehende Pläne behalten ihre Koordinaten. Eigene Pläne auf das Raster
+ausrichten und Platz für die Übungssteuerung lassen.
+
+Bei Signalen bestimmt `facing` die Fahrtrichtung. `right` setzt den
+Signalgeber unter das horizontale Gleis, `left` darüber. Der Pfeil zeigt
+die Fahrtrichtung. Ohne Angabe gilt für Signal-ID 1 rechts und für ID 2
+links. Die Taste umfasst das gesamte Element einschließlich Signalgeber.
+Bei der Einfahrt zeigt S2 nach links. S1 bleibt als Ausfahrsignal auf Halt
+und zeigt nach rechts. Beide Signalgeber lassen das Gleisband sichtbar.
+
+Gelbe Leuchtfelder markieren den Fahrweg, rote die Belegung. Ein weißes
+Abschnittsfeld zeigt eine bestätigte Freimeldung. Das Beispiel orientiert
+sich am Foto eines SpDrS60. Die Farben und Symbole sind für diese Übung
+vereinfacht. Raster, Signalpositionen, Pfeilrichtung und Bedienflächen
+sind in den Modell- und GUI-Tests geprüft.
 
 [Display](../digital_panel/gui.py) liest das Modell alle 100 ms im
 GUI-Thread und aktualisiert die Ansicht bei Änderungen. Dadurch kann eine
@@ -259,7 +281,7 @@ zeigt die Reaktion der Simulation. Bei Ablehnung bleibt die Eingabe erkannt.
 
 1. Anfangs ist B2 belegt, R9 zeigt B → A. S2 und G3 gemeinsam halten.
    W1 und W2 zeigen Umlauf und anschließend Abzweig. Erst dann leuchtet
-   der Fahrweg türkis und S2 zeigt Langsamfahrt. Für G1 genügt die
+   der Fahrweg in gelben Leuchtfeldern und S2 zeigt Langsamfahrt. Für G1 genügt die
    gerade Lage von W1. Das Signal zeigt dann Fahrt.
 2. Beim Eintritt in V1 fällt S2 auf Halt. Nach dem Räumen von B2 und V1
    erscheint „ZUG“ am Zielgleis. Die Bahnhofsgleise bleiben unüberwacht.
@@ -320,5 +342,5 @@ unverändert. Kein Nachweis der Protokollkompatibilität oder Sicherheitsabnahme
 | 8 Pi | Hardware, Dauertest und reale Touchlatenz offen. |
 | 9 Dokumentation | Bedienung, Konfiguration, Grenzen und Prüfungen dieser Phase ergänzt. |
 
-`make check` bestand mit neun C++-Suiten und 20 Python-Tests.
-`make check-gui` bestand mit sechs Offscreen-Tests.
+`make check` bestand mit neun C++-Suiten und 21 Python-Tests.
+`make check-gui` bestand mit sieben Offscreen-Tests.

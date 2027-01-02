@@ -48,6 +48,7 @@ Rectangle {
         switch (value) {
         case "UNKNOWN": return "#8999aa"
         case "FAULT": return "#ffac47"
+        case "PATH": return "#ffbd35"
         case "OCCUPIED": case "HALT": return "#ff616b"
         case "FREI": case "VALID": return "#51e3a8"
         case "FREI_REDUCED": case "MOVING": case "PARTIAL":
@@ -86,18 +87,41 @@ Rectangle {
             }
         }
         Rectangle {
-            y: 93; width: 1280; height: 378; color: "#15212d"
+            y: 93; width: 1280; height: 380; color: "#65665f"
+            Repeater {
+                model: 80
+                Rectangle {
+                    required property int index
+                    x: (index % 16) * 80 + 1; y: Math.floor(index / 16) * 76 + 1
+                    width: 79; height: 75
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: "#d3d2c8" }
+                        GradientStop { position: 1; color: "#bfbfb6" }
+                    }
+                }
+            }
             Repeater {
                 model: edges
                 Rectangle {
+                    id: rail
                     required property var modelData
-                    x: modelData.x; y: modelData.y - 3
-                    width: Math.hypot(modelData.dx, modelData.dy); height: 6
+                    readonly property int slots: Math.max(1, Math.round(width / 80))
+                    readonly property bool lit: scenario.path.includes(modelData.start)
+                                                && scenario.path.includes(modelData.end)
+                    x: modelData.x; y: modelData.y - 6
+                    width: Math.hypot(modelData.dx, modelData.dy); height: 12
                     transformOrigin: Item.Left
                     rotation: Math.atan2(modelData.dy, modelData.dx) * 180 / Math.PI
-                    color: scenario.path.includes(modelData.start) && scenario.path.includes(modelData.end)
-                           ? "#62dafa" : "#556577"
-                    antialiasing: true
+                    color: "#191c1b"; antialiasing: true
+                    Repeater {
+                        model: rail.slots
+                        Rectangle {
+                            required property int index
+                            x: (index + 0.5) * rail.width / rail.slots - 13
+                            y: 3; radius: 3; width: 26; height: 6
+                            color: rail.lit ? "#ffbd35" : "#50514d"
+                        }
+                    }
                 }
             }
             Repeater {
@@ -105,80 +129,114 @@ Rectangle {
                 model: root.rows
                 Item {
                     id: node
-                    property alias hitBox: area
-                    property string keyName: modelData.name
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: area.width; height: node.kind === "track" ? 36 : 52
-                        radius: 8
-                        color: root.pressed.includes(node.keyName) ? "#295968" : "transparent"
-                        border.width: 3
-                        border.color: root.confirmed ? "#d1a2ff" : "#62dafa"
-                        visible: root.pressed.includes(node.keyName) ||
-                                 (root.confirmed && root.testKeys.includes(node.keyName))
-                    }
                     required property int index
                     required property var modelData
+                    property alias hitBox: area
+                    readonly property string keyName: modelData.name
                     readonly property string kind: modelData.kind
                     readonly property string actual: modelData.actual
-                    readonly property color tone: root.ink(actual)
                     readonly property bool direction: kind === "direction"
-                    readonly property bool counter: kind === "counter"
-                    readonly property bool section: ["track","block","shunt"].includes(kind)
+                    readonly property bool isSignal: kind === "signal"
+                    readonly property bool facesRight: modelData.facing === "right"
+                    readonly property bool held: root.pressed.includes(keyName)
+                    readonly property bool marked: root.testKeys.includes(keyName)
+                    readonly property bool train: scenario.parked === keyName
+                    readonly property bool locked: scenario.locks.includes(keyName)
+                    readonly property bool activePath: scenario.path.includes(keyName)
                     x: modelData.x; y: modelData.y
                     Rectangle {
-                        width: node.direction ? 260 : 62; height: node.kind === "track" ? 32 : 50
                         anchors.centerIn: parent
-                        radius: 7; color: "transparent"; border.width: 2; border.color: "#62dafa"
-                        visible: root.selected === node.index && !root.testKeys.includes(node.keyName)
-                    }
-                    Label {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: node.kind === "track" ? -42 : -56; font.bold: true; font.pixelSize: 16
-                        text: (node.direction ? "Fahrtrichtung  ·  " : "") + node.modelData.name
-                        color: root.selected === node.index ? "#62dafa" : "#dce6ef"
+                        width: area.width; height: area.height
+                        color: node.held ? "#5549bad6" : "transparent"
+                        border.width: node.held || node.marked ? 3 : 2
+                        border.color: node.marked ? "#7d3594" : "#00657e"
+                        visible: node.held || node.marked || root.selected === node.index
                     }
                     Rectangle {
-                        anchors.centerIn: parent
-                        width: node.direction ? 246 : node.section ? 54 : 36
-                        height: node.direction ? 38 : node.section ? 20 : 36
-                        radius: node.kind === "signal" ? 18 : 4
-                        color: node.section && node.actual !== "UNKNOWN" ? node.tone : "#101a24"
-                        border.color: node.tone; border.width: 2
+                        visible: node.kind === "track"
+                        x: -width; y: -6; width: Math.min(node.x, 120); height: 12; color: "#191c1b"
+                        Rectangle {
+                            x: 36; y: 3; width: 35; height: 6; radius: 3
+                            color: node.train ? "#ff4840" : node.activePath ? "#ffbd35" : "#50514d"
+                        }
+                    }
+                    Rectangle {
+                        visible: node.kind === "block" || node.kind === "shunt"
+                        x: -23; y: -6; width: 46; height: 12; color: "#191c1b"
+                        Rectangle {
+                            anchors.centerIn: parent; width: 37; height: 7; radius: 3
+                            color: node.actual === "OCCUPIED" ? "#ff443c" :
+                                   node.actual === "FREE" ? (node.activePath ? "#ffbd35" : "#faf6dc") : "#50514d"
+                        }
+                    }
+                    Rectangle {
+                        objectName: "signal-" + node.keyName
+                        visible: node.isSignal
+                        x: -34; y: node.facesRight ? 11 : -33
+                        width: 68; height: 22; radius: 5; color: "#171b1b"
+                        rotation: node.facesRight ? 0 : 180
+                        Rectangle {
+                            x: 5; y: 5; width: 12; height: 12; radius: 6
+                            color: node.actual === "HALT" ? "#ff443d" :
+                                   node.actual === "FREI" || node.actual === "FREI_REDUCED" ?
+                                   "#47f5a1" : node.actual === "SHUNTING" ? "white" : "#555953"
+                        }
+                        Rectangle {
+                            x: 21; y: 5; width: 12; height: 12; radius: 6
+                            color: node.actual === "FREI_REDUCED" ? "#ffdb45" : "#454742"
+                        }
                         Label {
-                            anchors.centerIn: parent
-                            font.bold: true
-                            color: node.section && node.actual !== "UNKNOWN" ? "#101a24" : node.tone
-                            text: {
-                                if (node.direction) return node.modelData.label
-                                if (node.actual === "UNKNOWN") return node.modelData.source === "Nicht überwacht" ? "–" : "?"
-                                if (node.section) return node.actual === "FREE" ? "F" : node.actual === "FAULT" ? "!" : "B"
-                                return ({STRAIGHT:"━", DIVERGING:"╱", MOVING:"↔", FAULT:"!",
-                                         HALT:"H", FREI:"F", FREI_REDUCED:"L", SHUNTING:"V",
-                                         VALID:"✓", PARTIAL:"½"})[node.actual]
-                            }
+                            x: 38; y: -2; text: "➜"; font.pixelSize: 21; color: "#f6f6eb"
+                        }
+                        Label {
+                            x: 10; y: 1; text: "?"; visible: node.actual === "UNKNOWN"
+                            rotation: node.facesRight ? 0 : 180; font.bold: true
+                        }
+                    }
+                    Rectangle {
+                        visible: node.kind === "counter"
+                        x: -5; y: -9; width: 10; height: 18
+                        color: "#1d211f"; border.color: "#72736b"
+                        Rectangle {
+                            anchors.centerIn: parent; width: 5; height: 12
+                            color: node.actual === "VALID" ? "#ade6bf" :
+                                   node.actual === "UNKNOWN" ? "#626561" : "#ff9d24"
+                        }
+                    }
+                    MosaicKey {
+                        visible: node.kind === "point" || node.kind === "track" || node.direction
+                        x: node.direction ? -106 : -12; y: -12
+                        down: node.held
+                        marking: node.kind === "point" ? "#363934" : "#c94238"
+                    }
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: node.isSignal && !node.facesRight ? 11 : -33
+                        width: tag.implicitWidth + 10; height: 19; color: "#f3f1e7"
+                        Label {
+                            id: tag
+                            anchors.centerIn: parent; font.pixelSize: 13; font.bold: true
+                            color: "#222623"; text: node.keyName
                         }
                     }
                     Label {
+                        visible: !node.isSignal
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: node.counter ? -77 : node.kind === "track" ? 23 : 30; font.pixelSize: 14; color: node.tone
-                        visible: !node.direction
-                        text: node.actual === "UNKNOWN" && node.modelData.label === "Unbekannt" ? "?" : node.modelData.label
+                        anchors.horizontalCenterOffset: node.kind === "point" ? 12 : 0
+                        y: node.direction ? -9 : node.kind === "point" ? 21 : 16
+                        font.pixelSize: node.direction ? 16 : node.kind === "point" ? 11 : 12; font.bold: true
+                        color: node.actual === "OCCUPIED" || node.actual === "FAULT" ? "#981f18" : "#242a27"
+                        text: node.train ? "ZUG" : node.locked ? "Sperre" :
+                              node.actual === "UNKNOWN" ? (node.modelData.label === "Unüberwacht" ? "–" : "?") :
+                              node.actual === "PARTIAL" ? "Passage" : node.modelData.label
                     }
                     Rectangle {
-                        x: 14; y: -24; width: 12; height: 12; radius: 6
-                        color: "#62dafa"; visible: node.modelData.order !== "–"
-                    }
-                    Label {
-                        visible: scenario.parked === node.keyName || scenario.locks.includes(node.keyName)
-                        x: node.kind === "track" ? -76 : -40
-                        y: node.kind === "track" ? -9 : 50
-                        text: scenario.parked === node.keyName ? "ZUG" : "GESPERRT"
-                        color: "#62dafa"; font.bold: true; font.pixelSize: 13
+                        x: 24; y: -29; width: 11; height: 11; radius: 6
+                        color: "#00657e"; visible: node.modelData.order !== "–"
                     }
                     MouseArea {
                         id: area
-                        anchors.centerIn: parent; width: node.direction ? 260 : 66; height: 94
+                        anchors.centerIn: parent; width: node.direction ? 236 : 76; height: 72
                         onClicked: root.selected = node.index
                         cursorShape: Qt.PointingHandCursor
                     }
@@ -187,16 +245,16 @@ Rectangle {
         }
         Rectangle {
             visible: root.simulation
-            x: 365; y: 289; width: 410; height: 100; radius: 8
-            color: "#213443"
-            Caption { x: 16; y: 13; text: "SIMULATION  ·  ANLAGENZUSTAND" }
+            x: 401; y: 322; width: 399; height: 75
+            color: "#26312e"
+            Caption { x: 14; y: 6; text: "SIMULATION  ·  ANLAGENZUSTAND" }
             Label {
-                x: 16; y: 33; width: 380; height: 56; wrapMode: Text.Wrap
-                text: scenario.message; font.pixelSize: 19; font.bold: true
+                x: 14; y: 24; width: 374; height: 46; wrapMode: Text.Wrap
+                text: scenario.message; font.pixelSize: 17; font.bold: true
             }
         }
         Row {
-            x: 365; y: 405; spacing: 10
+            x: 401; y: 398; spacing: 1
             Repeater {
                 id: simButtons
                 model: root.simulation ? [
@@ -208,10 +266,15 @@ Rectangle {
                     required property var modelData
                     property string keyName: "@sim:" + modelData[0]
                     readonly property Item hitBox: simPad
-                    width: 200; height: 50; radius: 6
-                    color: "#2b4253"; border.color: "#547487"
+                    width: 159; height: 75
+                    color: "#919994"
+                    MosaicKey {
+                        anchors.horizontalCenter: parent.horizontalCenter; y: 11
+                        down: root.pressed.includes(simPad.keyName)
+                    }
                     Label {
-                        anchors.centerIn: parent
+                        anchors.horizontalCenter: parent.horizontalCenter; y: 47
+                        color: "#17201e"; font.bold: true; font.pixelSize: 14
                         text: simPad.modelData[0] === "fault" && scenario.fault ? "Störung beheben"
                             : simPad.modelData[0] === "link" && !scenario.online ? "Verbinden"
                             : simPad.modelData[1]
@@ -220,7 +283,7 @@ Rectangle {
             }
         }
         Row {
-            x: 40; y: 481; spacing: 12
+            x: 1; y: 474; spacing: 1
             Repeater {
                 id: pads
                 model: root.groups
@@ -229,16 +292,27 @@ Rectangle {
                     required property string modelData
                     property string keyName: "@" + modelData
                     readonly property Item hitBox: pad
-                    width: 108; height: 54; radius: 7
-                    color: root.pressed.includes(keyName) ? "#29728a" : "#233545"
+                    width: 119; height: 70
+                    color: root.pressed.includes(keyName) ? "#29728a" : "#386445"
                     readonly property bool marked: root.confirmed && root.testKeys.includes(keyName)
                     border.width: marked ? 3 : 1
-                    border.color: marked ? "#d1a2ff" : (root.preview || root.simulation) ? "#599ab2" : "#425361"
-                    Label { anchors.centerIn: parent; text: pad.modelData; font.bold: true }
+                    border.color: marked ? "#d1a2ff" : "#26412e"
+                    MosaicKey {
+                        anchors.horizontalCenter: parent.horizontalCenter; y: 9
+                        down: root.pressed.includes(pad.keyName)
+                    }
+                    Rectangle {
+                        anchors.horizontalCenter: parent.horizontalCenter; y: 42
+                        width: 62; height: 20; color: "#f3f1e7"
+                        Label {
+                            anchors.centerIn: parent; text: pad.modelData
+                            color: "#1d221e"; font.bold: true; font.pixelSize: 14
+                        }
+                    }
                 }
             }
             Rectangle {
-                height: 54; width: 480; radius: 7
+                height: 70; width: 559
                 color: root.confirmed ? "#50356e" : "#203343"
                 Label {
                     anchors.centerIn: parent
@@ -252,10 +326,10 @@ Rectangle {
             }
         }
         Row {
-            x: 40; y: 550; spacing: 35
+            x: 30; y: 557; spacing: 22
             Repeater {
-                model: [["UNKNOWN","?  Unbekannt"],["FREE","F  Frei"],["OCCUPIED","B  Belegt"],
-                        ["FAULT","!  Störung"],["MOVING","Übergang"],["UNKNOWN","–  Unüberwacht"]]
+                model: [["UNKNOWN","?  Unbekannt"],["FREE","━  Frei"],["OCCUPIED","━  Belegt"],
+                        ["PATH","━  Fahrweg"],["MOVING","●  Langsamfahrt (mit Grün)"],["UNKNOWN","–  Unüberwacht"]]
                 Label {
                     required property var modelData
                     text: modelData[1]; color: root.ink(modelData[0])

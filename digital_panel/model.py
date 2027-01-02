@@ -40,6 +40,7 @@ class Element:
     id: int
     source: Optional[int]
     next: tuple
+    facing: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -65,7 +66,7 @@ def load_plan(path):
     elements = {}
     identities = set()
     for row in rows:
-        require(isinstance(row, dict) and set(row) == {
+        require(isinstance(row, dict) and set(row) - {"facing"} == {
             "name", "kind", "id", "source", "next"}, "element fields")
         name, kind, number = row["name"], row["kind"], row["id"]
         require(isinstance(name, str) and name.strip() and not name.startswith("@") and name not in elements, "name")
@@ -81,7 +82,13 @@ def load_plan(path):
                 and len(set(links)) == len(links) and name not in links, name)
         if kind == "direction":
             require(number == data["line"] and not links, name)
-        elements[name] = Element(name, kind, number, source, tuple(links))
+        facing = None
+        if kind == "signal":
+            facing = row.get("facing", "right" if number == 1 else "left")
+            require(facing in ("left", "right"), name)
+        else:
+            require("facing" not in row, name)
+        elements[name] = Element(name, kind, number, source, tuple(links), facing)
     graph = {n: set() for n, e in elements.items() if e.kind != "direction"}
     require(graph, "track plan")
     for name in graph:
