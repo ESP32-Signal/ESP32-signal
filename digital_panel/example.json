@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "line": 9,
+  "station": 10,
+  "freshness_ms": 1200,
+  "elements": [
+    {"name":"G1", "kind":"track", "id":1, "source":null, "next":["W1"]},
+    {"name":"G2", "kind":"track", "id":2, "source":null, "next":["W2"]},
+    {"name":"G3", "kind":"track", "id":3, "source":null, "next":["W2"]},
+    {"name":"W2", "kind":"point", "id":2, "source":1, "next":["W1"]},
+    {"name":"W1", "kind":"point", "id":1, "source":1, "next":["S1"]},
+    {"name":"S1", "kind":"signal", "id":1, "source":1, "next":["AZ101"]},
+    {"name":"AZ101", "kind":"counter", "id":101, "source":1, "next":["V1"]},
+    {"name":"V1", "kind":"shunt", "id":1, "source":1, "next":["AZ102"]},
+    {"name":"AZ102", "kind":"counter", "id":102, "source":2, "next":["S2"]},
+    {"name":"S2", "kind":"signal", "id":2, "source":1, "next":["B2"]},
+    {"name":"B2", "kind":"block", "id":2, "source":3, "next":["AZ103"]},
+    {"name":"AZ103", "kind":"counter", "id":103, "source":3, "next":["B3"]},
+    {"name":"B3", "kind":"block", "id":3, "source":3, "next":["AZ104"]},
+    {"name":"AZ104", "kind":"counter", "id":104, "source":4, "next":["B4"]},
+    {"name":"B4", "kind":"block", "id":4, "source":4, "next":["AZ105"]},
+    {"name":"AZ105", "kind":"counter", "id":105, "source":5, "next":[]},
+    {"name":"R9", "kind":"direction", "id":9, "source":1, "next":[]}
+  ]
+}
