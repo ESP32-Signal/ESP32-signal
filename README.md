@@ -31,6 +31,12 @@ Achsen seriell. Das X8 löscht zusätzlich beide Matrizen. Vor Verwendung
 die [geänderte Belegung](GPIO.md) und den [Testplan](docs/test-plan.md)
 prüfen. Keine Freigabe und keine Weichenbewegung im Prüfstandprogramm.
 
+## Digitales Stellpult
+
+Die [Qt-Quick-Anzeige](doc/DIGITAL_PANEL.md#phase-3) zeigt Bahnhof und Strecke gemeinsam.
+Nach Installation von PySide6-Essentials startet `python3 -m digital_panel.gui --preview`
+eine statische Vorschau ohne Buszugriff.
+
 ## Serielle Diagnose
 
 Für alle fünf Ziele den Monitor mit `pio device monitor -b 115200` öffnen.

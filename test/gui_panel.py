@@ -1,0 +1,54 @@
+"""Run with make check-gui in the PySide6 environment."""
+import unittest
+
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtTest import QTest
+
+from digital_panel.gui import HERE, create_view, make_panel
+from digital_panel.model import Panel, load_plan
+
+
+class ViewTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QGuiApplication([])
+        cls.plan = load_plan(HERE / "example.json")
+
+    def show(self, model, preview=False):
+        self.view = create_view(model, preview)
+        self.addCleanup(self.view.close)
+        self.view.show()
+        self.assertTrue(QTest.qWaitForWindowExposed(self.view))
+        self.assertFalse(self.view.grabWindow().isNull())
+        return self.view.rootObject()
+
+    def test_preview(self):
+        panel = make_panel(self.plan, True)
+        root = self.show(panel, True)
+        self.assertTrue(root.property("preview"))
+        self.assertEqual(len(self.view.display_model.rows), len(self.plan.elements))
+        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(306, 191))
+        row = self.view.display_model.rows[root.property("selected")]
+        self.assertEqual((row["name"], row["label"], row["target"], row["order"]),
+                         ("W1", "Gerade", "Abzweig", "Offen · #1"))
+        QTest.keyClick(self.view, Qt.Key_F11)
+        QTest.qWait(50)
+        self.assertTrue(self.view.windowStates() & Qt.WindowFullScreen)
+        QTest.keyClick(self.view, Qt.Key_F11)
+        QTest.qWait(50)
+        self.assertFalse(self.view.windowStates() & Qt.WindowFullScreen)
+
+    def test_expiry(self):
+        now = 0
+        panel = Panel(self.plan, lambda: now)
+        self.show(panel)
+        display = self.view.display_model
+        self.assertTrue(all(r["actual"] == "UNKNOWN" for r in display.rows))
+        self.assertEqual(display.rows[0]["label"], "Unüberwacht")
+        panel.update(3, "B2", "FREE", synced=True)
+        QTest.qWait(180)
+        self.assertIn("Frei", [r["label"] for r in display.rows])
+        now = self.plan.freshness_ms
+        QTest.qWait(180)
+        self.assertNotIn("Frei", [r["label"] for r in display.rows])

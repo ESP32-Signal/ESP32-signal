@@ -23,3 +23,7 @@ $(OUT)/frame: test/frame.cpp src/rail/frame.cpp src/rail/frame.h src/rail/types.
 $(OUT)/console: test/console.cpp include/serial_debug.h
 	@mkdir -p $(OUT)
 	$(CXX) $(CXXFLAGS) -Werror $< -o $@
+
+.PHONY: check-gui
+check-gui:
+	QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software python3 -B -m unittest discover -s test -p 'gui_panel.py'

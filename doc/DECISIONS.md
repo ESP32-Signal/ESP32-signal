@@ -17,3 +17,13 @@ des Qt-Backends ohne Hardware prüfen. Das Anzeigeformat ändert weder die
 Modulkonfiguration v7 noch das Busprotokoll v3. Die Anlagenmodule behalten
 alle Freigaben. Die Zuordnung zu realen Meldungsquellen, Pi-Ressourcen und
 HAT-Eigenschaften bleiben zu prüfen. Siehe [Schnittstellen und Tests](DIGITAL_PANEL.md).
+
+## 2027-01-02 – Qt-Quick-Anzeige für Phase 3
+
+Für [Issue #1](https://github.com/ESP32-Signal/ESP32-signal/issues/1) ergänzt
+ein optionales layout den Anzeigeplan. Die GUI benötigt Positionen für jedes
+Element, damit Bahnhof und Strecke gemeinsam sichtbar bleiben. Bestehende
+Modellpläne ohne Positionen bleiben lesbar. PySide6-Essentials wird nur
+für die Anzeige und den separaten GUI-Test benötigt. Der statische
+Vorschaumodus bleibt vom normalen Start getrennt. Messungen auf dem Pi
+und die Prüfung eigener Layouts stehen aus. Siehe [Phase 3](DIGITAL_PANEL.md#phase-3).
