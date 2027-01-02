@@ -36,6 +36,8 @@ prüfen. Keine Freigabe und keine Weichenbewegung im Prüfstandprogramm.
 Die [Qt-Quick-Anzeige](doc/DIGITAL_PANEL.md#phase-3) zeigt Bahnhof und Strecke gemeinsam.
 Nach Installation von PySide6-Essentials startet `python3 -m digital_panel.gui --preview`
 eine statische Vorschau ohne Buszugriff.
+Mit `python3 -m digital_panel.gui --simulate --dev-mouse` startet die
+[dynamische Übungsanlage](doc/DIGITAL_PANEL.md#phase-5) mit einem Zug vor S2.
 Die [Zweitastenbedienung](doc/DIGITAL_PANEL.md#phase-4) lässt sich mit Touch oder zusätzlich `--dev-mouse` testen.
 
 ## Serielle Diagnose

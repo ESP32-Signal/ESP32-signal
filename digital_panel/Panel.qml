@@ -6,6 +6,8 @@ Rectangle {
     required property var edges
     required property int station
     required property int line
+    required property bool simulation
+    property var scenario: ({online:false, path:[], locks:[], message:""})
     required property bool preview
     required property var groups
     required property bool devMouse
@@ -16,7 +18,7 @@ Rectangle {
     property string feedback: ""
     function hit(x, y) {
         let found = ""
-        for (let list of [nodes, pads]) {
+        for (let list of [nodes, pads, simButtons]) {
             for (let i = 0; i < list.count; ++i) {
                 let item = list.itemAt(i)
                 let box = item.hitBox
@@ -73,13 +75,13 @@ Rectangle {
         anchors.centerIn: parent
         scale: Math.min(root.width / width, root.height / height)
         Label { x: 40; y: 29; text: "Bahnhof " + station + "   /   Strecke " + line; font.pixelSize: 27; font.bold: true }
-        Caption { x: 620; y: 39; text: (devMouse ? "ENTWICKLUNG · MAUS" : "MULTITOUCH") + "  ·  BUS OFFLINE" }
+        Caption { x: 620; y: 39; text: (devMouse ? "ENTWICKLUNG · MAUS" : "MULTITOUCH") + (simulation ? "  ·  LOKAL" : "  ·  BUS OFFLINE") }
         Rectangle {
             x: 985; y: 25; width: 255; height: 42; radius: 6
             color: preview ? "#513b22" : "#233342"
             Caption {
                 anchors.centerIn: parent
-                text: preview ? "VORSCHAU  ·  TESTDATEN" : "KEINE VERBINDUNG"
+                text: simulation ? (scenario.online ? "SIMULATION" : "SIMULATION · AUSFALL") : preview ? "VORSCHAU  ·  TESTDATEN" : "KEINE VERBINDUNG"
                 color: preview ? "#ffcd76" : "#c2cfde"
             }
         }
@@ -93,7 +95,9 @@ Rectangle {
                     width: Math.hypot(modelData.dx, modelData.dy); height: 6
                     transformOrigin: Item.Left
                     rotation: Math.atan2(modelData.dy, modelData.dx) * 180 / Math.PI
-                    color: "#556577"; antialiasing: true
+                    color: scenario.path.includes(modelData.start) && scenario.path.includes(modelData.end)
+                           ? "#62dafa" : "#556577"
+                    antialiasing: true
                 }
             }
             Repeater {
@@ -165,11 +169,52 @@ Rectangle {
                         x: 14; y: -24; width: 12; height: 12; radius: 6
                         color: "#62dafa"; visible: node.modelData.order !== "–"
                     }
+                    Label {
+                        visible: scenario.parked === node.keyName || scenario.locks.includes(node.keyName)
+                        x: node.kind === "track" ? -76 : -40
+                        y: node.kind === "track" ? -9 : 50
+                        text: scenario.parked === node.keyName ? "ZUG" : "GESPERRT"
+                        color: "#62dafa"; font.bold: true; font.pixelSize: 13
+                    }
                     MouseArea {
                         id: area
                         anchors.centerIn: parent; width: node.direction ? 260 : 66; height: 94
                         onClicked: root.selected = node.index
                         cursorShape: Qt.PointingHandCursor
+                    }
+                }
+            }
+        }
+        Rectangle {
+            visible: root.simulation
+            x: 365; y: 289; width: 410; height: 100; radius: 8
+            color: "#213443"
+            Caption { x: 16; y: 13; text: "SIMULATION  ·  ANLAGENZUSTAND" }
+            Label {
+                x: 16; y: 33; width: 380; height: 56; wrapMode: Text.Wrap
+                text: scenario.message; font.pixelSize: 19; font.bold: true
+            }
+        }
+        Row {
+            x: 365; y: 405; spacing: 10
+            Repeater {
+                id: simButtons
+                model: root.simulation ? [
+                    ["train", "Zug einsetzen"], ["fault", "AZ-Störung"],
+                    ["link", "Bus trennen"], ["reset", "Reset Übung"]
+                ] : []
+                Rectangle {
+                    id: simPad
+                    required property var modelData
+                    property string keyName: "@sim:" + modelData[0]
+                    readonly property Item hitBox: simPad
+                    width: 200; height: 50; radius: 6
+                    color: "#2b4253"; border.color: "#547487"
+                    Label {
+                        anchors.centerIn: parent
+                        text: simPad.modelData[0] === "fault" && scenario.fault ? "Störung beheben"
+                            : simPad.modelData[0] === "link" && !scenario.online ? "Verbinden"
+                            : simPad.modelData[1]
                     }
                 }
             }
@@ -188,7 +233,7 @@ Rectangle {
                     color: root.pressed.includes(keyName) ? "#29728a" : "#233545"
                     readonly property bool marked: root.confirmed && root.testKeys.includes(keyName)
                     border.width: marked ? 3 : 1
-                    border.color: marked ? "#d1a2ff" : root.preview ? "#599ab2" : "#425361"
+                    border.color: marked ? "#d1a2ff" : (root.preview || root.simulation) ? "#599ab2" : "#425361"
                     Label { anchors.centerIn: parent; text: pad.modelData; font.bold: true }
                 }
             }

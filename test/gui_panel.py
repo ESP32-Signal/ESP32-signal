@@ -7,6 +7,7 @@ from PySide6.QtTest import QTest
 
 from digital_panel.gui import HERE, create_view, make_panel
 from digital_panel.model import Panel, load_plan
+from digital_panel.simulation import Simulation
 
 
 class ViewTest(unittest.TestCase):
@@ -15,8 +16,8 @@ class ViewTest(unittest.TestCase):
         cls.app = QGuiApplication([])
         cls.plan = load_plan(HERE / "example.json")
 
-    def show(self, model, preview=False, dev_mouse=False):
-        self.view = create_view(model, preview, dev_mouse)
+    def show(self, model, preview=False, dev_mouse=False, simulation=None):
+        self.view = create_view(model, preview, dev_mouse, simulation)
         self.addCleanup(self.view.close)
         self.view.show()
         self.assertTrue(QTest.qWaitForWindowExposed(self.view))
@@ -109,3 +110,30 @@ class ViewTest(unittest.TestCase):
         self.assertEqual(intents, [])
         self.assertTrue(self.view.gesture.locked)
         touch.release(0, QPoint(662, 191)).release(1, QPoint(85, 191)).commit()
+
+    def test_simulation(self):
+        panel = make_panel(self.plan, False)
+        sim = Simulation(panel)
+        root = self.show(panel, dev_mouse=True, simulation=sim)
+        QTest.mousePress(self.view, Qt.LeftButton, pos=QPoint(662, 191))
+        QTest.mousePress(self.view, Qt.RightButton, pos=QPoint(85, 191))
+        QTest.qWait(240)
+        QTest.mouseRelease(self.view, Qt.RightButton, pos=QPoint(85, 191))
+        QTest.mouseRelease(self.view, Qt.LeftButton, pos=QPoint(85, 191))
+        self.assertEqual(panel.state("S2").actual, "FREI")
+        self.assertTrue(root.property("simulation"))
+        self.assertIn("W1", sim.path)
+        QTest.keyClick(self.view, Qt.Key_F11)
+        QTest.qWait(60)
+        self.assertTrue(self.view.windowStates() & Qt.WindowFullScreen)
+        QTest.keyClick(self.view, Qt.Key_F11)
+        QTest.qWait(60)
+        for online in (False, True):
+            QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(885, 425))
+            self.assertEqual(sim.online, online)
+        self.assertTrue(sim.blocked)
+        self.assertEqual(panel.state("S2").actual, "HALT")
+        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(1080, 425))
+        self.assertFalse(sim.blocked)
+        QTest.mouseClick(self.view, Qt.LeftButton, pos=QPoint(680, 425))
+        self.assertEqual(panel.state("AZ104").actual, "FAULT")

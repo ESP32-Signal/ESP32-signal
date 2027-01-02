@@ -1,4 +1,4 @@
-# Digitales Stellpult – Phasen 1 bis 4
+# Digitales Stellpult – Phasen 1 bis 5
 
 Stand 02.01.2027 zu [Issue #1](https://github.com/ESP32-Signal/ESP32-signal/issues/1).
 Das Modell lässt sich auf dem Entwicklungsrechner ohne Qt, GPIO oder serielle
@@ -78,7 +78,7 @@ print(panel.state("B2"))
    Störung, Ist und Soll. Speicher und Latenz früh messen.
 4. [Phase 4](#phase-4) prüft Start/Ziel und Gruppenaktionen.
    Nach einmaliger Auslösung alle Kontakte abwarten. Maus nur im Entwicklungsmodus.
-5. Simulation speist dieselbe Schnittstelle mit Zugbewegungen und Fehlern.
+5. Die [Simulation](#phase-5) speist dieselbe Schnittstelle mit Zugbewegungen und Fehlern.
 6. USB und UART mit konfigurierbarem Gerätepfad und Richtungssteuerung
    an [Protokoll v3](../docs/rs485-protocol.md) anbinden. Vorzugsweise
    Frame-Decoder, BusManager und [Panel-Codec](../src/rail/panel_frame.h)
@@ -182,7 +182,7 @@ Die Vorschau erkennt lokale Bedienwünsche. Das Signal `PanelView.recognized`
 liefert einmalig ein `Intent` mit Aktion, Objekt-ID und Beschreibung.
 Die Anzeige „Erkannt“ bestätigt nur die Geste. Es gibt keine Übertragung,
 Fahrtfreigabe, Änderung der Istwerte oder Bestätigung durch den Bahnhof.
-Ohne `--preview` ist die Bedienung mangels Synchronisierung gesperrt.
+Ohne `--preview` oder `--simulate` ist die Bedienung mangels Synchronisierung gesperrt.
 
 ### Ausprobieren
 
@@ -239,3 +239,86 @@ Größenänderung wird die laufende Geste verworfen.
 Kriterium 4 ist auf Softwareebene geprüft. Echte Mehrfingereingabe,
 Treiberverhalten und Latenz am Zielgerät bleiben Teil von Kriterium 8.
 Kriterium 9 ist um die Bedienung ergänzt. Übrige Kriterien wie in Phase 3.
+
+## Phase 5
+
+Die dynamische Übungsanlage arbeitet lokal. Sie öffnet keine seriellen
+Geräte. In der [Umgebung aus Phase 3](#phase-3) im Projektverzeichnis starten.
+
+```sh
+python3 -m digital_panel.gui --simulate --dev-mouse
+python3 -m digital_panel.gui --simulate --fullscreen
+```
+
+Der erste Aufruf ermöglicht die [Zweitastenbedienung mit der Maus](#phase-4).
+Der zweite startet im Vollbild für Touch. F11 wechselt den Fenstermodus.
+Die violette Bestätigung zeigt die erkannte Eingabe. Das Feld „Anlagenzustand“
+zeigt die Reaktion der Simulation. Bei Ablehnung bleibt die Eingabe erkannt.
+
+### Eine Fahrt ausprobieren
+
+1. Anfangs ist B2 belegt, R9 zeigt B → A. S2 und G3 gemeinsam halten.
+   W1 und W2 zeigen Umlauf und anschließend Abzweig. Erst dann leuchtet
+   der Fahrweg türkis und S2 zeigt Langsamfahrt. Für G1 genügt die
+   gerade Lage von W1. Das Signal zeigt dann Fahrt.
+2. Beim Eintritt in V1 fällt S2 auf Halt. Nach dem Räumen von B2 und V1
+   erscheint „ZUG“ am Zielgleis. Die Bahnhofsgleise bleiben unüberwacht.
+   Die Zugmarkierung stammt aus dem Szenario und ist kein Freinachweis.
+3. RWT und R9 gemeinsam halten. Bei freier Strecke wechselt die Anzeige
+   über Räumrichtung und Wechselzustand auf A → B.
+4. S1 und R9 gemeinsam halten. Der Zug fährt vom zuvor gewählten Gleis
+   über V1, B2, B3 und B4 aus. Beim Übergang sind jeweils zwei Abschnitte
+   gleichzeitig belegt. Nach der Ausfahrt RWT und R9 erneut betätigen.
+5. Bei B → A „Zug einsetzen“ wählen. Der Zug fährt von B4 bis vor S2.
+   Ein weiterer Zug ist im Einzugbetrieb dieser Übung gesperrt.
+
+### Fehlerfälle und Wiederanlauf
+
+- WGT stellt eine ungesperrte Weiche um. WSpT sperrt sie, WESpT löst
+  die manuelle Sperre. Während der Fahrt sind Weichenbefehle gesperrt.
+- HaGT oder FRT mit dem beteiligten Signal zieht die Freigabe zurück.
+  Die Übung hält die Fahrt gesperrt. Es gibt keine automatische Auflösung.
+- „AZ-Störung“ setzt AZ104 auf Störung. „Störung beheben“ stellt die
+  Zählstelle wieder her. Eine unterbrochene Fahrt bleibt gesperrt.
+- „Bus trennen“ verwirft alle Rückmeldungen und offenen Aufträge.
+  Auch fehlende oder abgelaufene Daten führen zum Verbindungsverlust.
+  „Verbinden“ synchronisiert die Zustände neu. Die Signale zeigen Halt.
+  Eine unterbrochene Weichenbewegung oder Richtungsänderung ergibt
+  Störung. Frühere Aufträge werden nicht wiederholt.
+- „Reset Übung“ verwirft die komplette lokale Übung und erzeugt den
+  Anfangszustand mit einem Zug vor S2. Das ist keine betriebliche
+  Auflösung oder Rücksetzung eines Achszählers.
+
+### Konfiguration und Grenzen
+
+[scenario.json](../digital_panel/scenario.json) legt die Blöcke vom Bahnhof
+nach außen, den Verschubbereich, Richtung, Signale, die Zählstelle für
+Störungen und die benötigten Endlagen je Gleis fest. Andere Zuordnungen
+mit `--simulate --plan PLAN.json --scenario SZENARIO.json` laden. Die
+Gleise müssen über eindeutige next-Verbindungen zum Einfahrsignal führen.
+Die angegebenen Weichen müssen zum jeweiligen Pfad passen. Platz für die
+Übungssteuerung im unteren rechten Gleisfeld freihalten.
+
+[Simulation](../digital_panel/simulation.py) spielt zeitgesteuerte
+Zustandsfolgen für einen Zug und ein Bahnhofsende durch. Sie nutzt dasselbe
+Anzeigemodell wie die Vorschau. Die Gegenstelle für den Rückwechsel wird
+vereinfacht mitgespielt. Es gibt keine Nachbildung einzelner Achsimpulse,
+Tokenabstimmung oder dauerhafter Verriegelungen. Die ESP32-Logik bleibt
+unverändert. Kein Nachweis der Protokollkompatibilität oder Sicherheitsabnahme.
+
+### Abnahme Phase 5
+
+| Kriterium | Ergebnis |
+| --- | --- |
+| 1 Desktop-Simulation | Fenster und Vollbildwechsel mit aktiver Simulation im Qt-Test bestanden. Keine reale Busanbindung. |
+| 2 USB und HAT | Offen für Phase 6. |
+| 3 Gesamtbild | Fahrweg, Weichen und Blöcke in der Beispielansicht geprüft. Unüberwachte Gleise bleiben unbekannt. |
+| 4 Zweitastenbedienung | Mausfolge S2 + G1 löst die simulierte Einfahrt aus. Bestehende Touchtests bestanden. |
+| 5 Fehler und Wiederanlauf | Verlust, Timeout, Neusynchronisierung und Abbruch ohne Wiederholung am Modell geprüft. Telegrammtests der digitalen Anbindung offen. |
+| 6 Zustandswechsel | Rundfahrt, Endlagen, Richtung, überlappende Belegung, Störung und Abbruch im Modell geprüft. Anzeige und Fehlerbedienung im GUI-Test geprüft. |
+| 7 Physisches Pult | Native panel-Suite bestanden. Keine Firmwareänderung. |
+| 8 Pi | Hardware, Dauertest und reale Touchlatenz offen. |
+| 9 Dokumentation | Bedienung, Konfiguration, Grenzen und Prüfungen dieser Phase ergänzt. |
+
+`make check` bestand mit neun C++-Suiten und 20 Python-Tests.
+`make check-gui` bestand mit sechs Offscreen-Tests.

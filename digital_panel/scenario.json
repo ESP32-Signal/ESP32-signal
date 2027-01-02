@@ -1,0 +1,13 @@
+{
+  "blocks": ["B2", "B3", "B4"],
+  "area": "V1",
+  "direction": "R9",
+  "entry": "S2",
+  "exit": "S1",
+  "fault": "AZ104",
+  "tracks": {
+    "G1": {"W1":"STRAIGHT"},
+    "G2": {"W1":"DIVERGING", "W2":"STRAIGHT"},
+    "G3": {"W1":"DIVERGING", "W2":"DIVERGING"}
+  }
+}

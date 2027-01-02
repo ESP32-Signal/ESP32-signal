@@ -37,3 +37,13 @@ müssen mindestens 150 ms auf denselben Tasten bleiben. Nach Auslösung oder
 ungültiger Kombination müssen alle Kontakte enden. Der Mausersatz benötigt
 `--dev-mouse`. Die [Phase 4](DIGITAL_PANEL.md#phase-4) liefert lokale
 Bedienwünsche. Zuordnung zum Bus und Prüfung mit USB-Touch bleiben offen.
+
+## 2027-01-02 – Lokale Übungsanlage für Phase 5
+
+Für [Issue #1](https://github.com/ESP32-Signal/ESP32-signal/issues/1) erhält
+das digitale Stellpult einen eigenen Simulationsmodus. Das Szenario liefert
+zeitgesteuerte Rückmeldungen an das bestehende Modell. Die statische Vorschau
+bleibt verfügbar. Nach Unterbrechung einer laufenden Aktion bleiben die
+Signale auf Halt und die Übung gesperrt. Ein expliziter Szenarieneustart
+verwirft den Übungszustand. Reale Stationslogik, Protokollintegration und
+Hardwareprüfung bleiben separat. Siehe [Phase 5](DIGITAL_PANEL.md#phase-5).
