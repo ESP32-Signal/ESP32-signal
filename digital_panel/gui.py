@@ -7,6 +7,7 @@ from PySide6.QtCore import QEvent, Qt, QObject, Property, QTimer, QUrl, Signal
 from PySide6.QtGui import QEventPoint, QGuiApplication
 from PySide6.QtQuick import QQuickView
 
+from .simulation import Simulation
 from .controls import GROUPS, Gesture
 from .model import Panel, load_plan
 
@@ -43,7 +44,7 @@ class Display(QObject):
         super().__init__()
         self.panel = panel
         plan = panel.plan
-        self.edges = [dict(x=x, y=y, dx=plan.layout[n][0]-x, dy=plan.layout[n][1]-y)
+        self.edges = [dict(start=name, end=n, x=x, y=y, dx=plan.layout[n][0]-x, dy=plan.layout[n][1]-y)
                       for name, (x, y) in plan.layout.items()
                       for n in plan.elements[name].next]
         self._rows = []
@@ -74,9 +75,13 @@ class Display(QObject):
 class PanelView(QQuickView):
     recognized = Signal(object)
 
-    def __init__(self, panel, preview, dev_mouse):
+    def __init__(self, panel, preview, dev_mouse, simulation):
         super().__init__()
-        self.gesture = Gesture(panel, preview)
+        self.simulation = simulation
+        self.last_scenario = None
+        self.gesture = Gesture(panel, preview or bool(simulation))
+        if simulation:
+            self.recognized.connect(simulation.command)
         self.dev_mouse = dev_mouse
         self.test_count = 0
         self.mouse = {}
@@ -85,8 +90,28 @@ class PanelView(QQuickView):
         self.hold.setInterval(10)
         self.hold.timeout.connect(self.evaluate)
 
+    def refresh_simulation(self):
+        sim = self.simulation
+        sim.tick()
+        root = self.rootObject()
+        state = dict(online=sim.online, message=sim.message,
+                     fault=sim.values[sim.fault] == "FAULT",
+                     path=sim.path if sim.online and not sim.blocked else [],
+                     locks=list(sim.locks) if sim.online else [],
+                     parked=sim.parked if sim.online else "")
+        if self.last_scenario != state:
+            self.last_scenario = state
+            root.setProperty("scenario", state)
+        self.display_model.refresh()
+
     def evaluate(self):
         contacts = {**self.mouse, **self.touch}
+        if self.simulation and any(key.startswith("@sim:") for key in contacts.values()):
+            if not self.gesture.contacts and len(contacts) == 1:
+                self.simulation.control(next(iter(contacts.values()))[5:])
+                self.refresh_simulation()
+                self.rootObject().setProperty("testKeys", [])
+            self.gesture.stop("Zwei Tasten 150 ms halten")
         if self.mouse and self.touch:
             self.gesture.stop("Eingabearten nicht mischen")
         intent = self.gesture.update(contacts, monotonic_ns() / 1_000_000)
@@ -110,6 +135,8 @@ class PanelView(QQuickView):
             self.hold.start()
         if intent:
             self.recognized.emit(intent)
+            if self.simulation:
+                self.refresh_simulation()
 
     def key_at(self, position):
         root = self.rootObject()
@@ -142,6 +169,13 @@ class PanelView(QQuickView):
             self.evaluate()
             event.accept()
             return True
+        if (self.simulation and not self.dev_mouse and kind == QEvent.MouseButtonPress
+                and event.source() == Qt.MouseEventNotSynthesized and not self.touch):
+            key = self.key_at(event.position())
+            if key.startswith("@sim:"):
+                self.simulation.control(key[5:])
+                self.refresh_simulation()
+                return True
         if (self.dev_mouse and kind in (QEvent.MouseButtonPress, QEvent.MouseButtonRelease,
                                         QEvent.MouseButtonDblClick)
                 and event.source() == Qt.MouseEventNotSynthesized):
@@ -155,16 +189,22 @@ class PanelView(QQuickView):
         return super().event(event)
 
 
-def create_view(panel, preview=False, dev_mouse=False):
-    view = PanelView(panel, preview, dev_mouse)
+def create_view(panel, preview=False, dev_mouse=False, simulation=None):
+    view = PanelView(panel, preview, dev_mouse, simulation)
     view.display_model = Display(panel)
     plan = panel.plan
-    view.setInitialProperties(dict(groups=list(GROUPS), devMouse=dev_mouse, displayModel=view.display_model, edges=view.display_model.edges,
+    view.setInitialProperties(dict(groups=list(GROUPS), devMouse=dev_mouse,
+                                   simulation=bool(simulation), displayModel=view.display_model,
+                                   edges=view.display_model.edges,
                                    station=plan.station, line=plan.line, preview=preview))
     view.setResizeMode(QQuickView.SizeRootObjectToView)
     view.setSource(QUrl.fromLocalFile(str(HERE / "Panel.qml")))
     if view.status() != QQuickView.Ready:
         raise RuntimeError("Panel.qml konnte nicht geladen werden")
+    if simulation:
+        view.display_model.timer.timeout.disconnect(view.display_model.refresh)
+        view.display_model.timer.timeout.connect(view.refresh_simulation)
+        view.refresh_simulation()
     view.evaluate()
     view.setTitle("Digitales Stellpult")
     return view
@@ -173,17 +213,24 @@ def create_view(panel, preview=False, dev_mouse=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--plan", type=Path, help="JSON-Spurplan")
+    parser.add_argument("--plan", type=Path, help="JSON-Spurplan")
+    parser.add_argument("--scenario", type=Path, help="JSON-Zuordnung für die Simulation")
+    mode.add_argument("--simulate", action="store_true", help="Dynamische Übungsanlage")
     mode.add_argument("--preview", action="store_true", help="Statisches Beispielbild")
     parser.add_argument("--fullscreen", action="store_true")
     parser.add_argument("--dev-mouse", action="store_true", help="Maustasten als Kontakte")
     args = parser.parse_args()
+    if args.preview and args.plan:
+        parser.error("--preview verwendet den mitgelieferten Beispielplan")
+    if args.scenario and not args.simulate:
+        parser.error("--scenario benötigt --simulate")
     try:
         panel = make_panel(load_plan(args.plan or HERE / "example.json"), args.preview)
+        simulation = Simulation(panel, args.scenario or HERE / "scenario.json") if args.simulate else None
     except (OSError, ValueError) as error:
         parser.error(str(error))
     app = QGuiApplication([])
-    view = create_view(panel, args.preview, args.dev_mouse)
+    view = create_view(panel, args.preview, args.dev_mouse, simulation)
     if args.fullscreen:
         view.showFullScreen()
     else:
